@@ -36,6 +36,12 @@ Middlewares:
       - /rhythm.Rhythm/PreviewRhythmLevel
       - /rhythm.Rhythm/SetRhythmFit
       - /rhythm.Rhythm/PreviewRhythmFit
+      - /rhythm.Rhythm/PublishRhythmRelease
+      - /rhythm.Rhythm/DisableRhythmRelease
+      - /rhythm.Rhythm/SetRhythmDefault
+      - /rhythm.Rhythm/RollbackRhythmRelease
+      - /rhythm.Rhythm/RefreshRhythmRelease
+      - /rhythm.Rhythm/SelectRhythmRelease
 Log:
   Mode: file
   Encoding: json

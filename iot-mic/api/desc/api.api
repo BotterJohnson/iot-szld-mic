@@ -30,6 +30,7 @@ import (
 	"rhythm/rhythm.api"
 	"rhythm/legacy.api"
 	"rhythm/drafts.api"
+	"rhythm/releases.api"
 	"rhythm/media.api"
 	"platform/platform.api"
 	"integration/integration.api"

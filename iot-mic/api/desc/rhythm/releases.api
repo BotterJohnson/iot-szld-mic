@@ -1,0 +1,94 @@
+// RhythmReleaseTarget 仅从路径接收版本主键。
+type RhythmReleaseTarget {
+    Id string `path:"id" json:"-"`
+}
+
+// RhythmRollbackTarget 指定回退目标和可选的待停用版本。
+type RhythmRollbackTarget {
+    Id string `path:"id" json:"-"`
+    DisableId *string `json:"disableId,omitempty"`
+}
+
+// RhythmReleaseResult 返回操作后的状态及受影响的其他版本主键。
+type RhythmReleaseResult {
+    Id string `json:"id"`
+    Version string `json:"version"`
+    Status string `json:"status"`
+    IsDefault bool `json:"isDefault"`
+    PreviousDefaultId *string `json:"previousDefaultId,omitempty"`
+    DisabledId *string `json:"disabledId,omitempty"`
+}
+
+// RhythmReleaseResponse 封装发布变更或缓存刷新结果。
+type RhythmReleaseResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmReleaseResult `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RhythmSelectionQuery 透传客户端数据版本，缺失或格式异常时使用已发布默认版。
+type RhythmSelectionQuery {
+    DataVersion string `form:"dataVersion,optional"`
+}
+
+@server (
+    group: rhythmreleases
+    authType: Bearer
+    tags: "律动发布与选版"
+)
+service gateway-api {
+    @doc (
+        summary: "发布草稿或重新启用版本"
+        description: "需要 rhythm.publish。首个发布的版本自动成为默认版，后续发布不切换默认版。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler PublishRhythmRelease
+    post /api/v1/rhythm/releases/:id/publish (RhythmReleaseTarget) returns (RhythmReleaseResponse)
+
+    @doc (
+        summary: "停用已发布版本"
+        description: "需要 rhythm.publish。需先切换默认版。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler DisableRhythmRelease
+    post /api/v1/rhythm/releases/:id/disable (RhythmReleaseTarget) returns (RhythmReleaseResponse)
+
+    @doc (
+        summary: "切换已发布默认版"
+        description: "需要 rhythm.publish。保留其他版本供显式选版。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler SetRhythmDefault
+    post /api/v1/rhythm/releases/:id/default (RhythmReleaseTarget) returns (RhythmReleaseResponse)
+
+    @doc (
+        summary: "将默认版回退至历史版本"
+        description: "需要 rhythm.publish。可同时指定 disableId 停用问题版本，历史内容保持冻结。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler RollbackRhythmRelease
+    post /api/v1/rhythm/releases/:id/rollback (RhythmRollbackTarget) returns (RhythmReleaseResponse)
+
+    @doc (
+        summary: "手动重建已发布目录缓存"
+        description: "需要 rhythm.refresh。缓存不可用时返回服务错误。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler RefreshRhythmRelease
+    post /api/v1/rhythm/releases/:id/refresh (RhythmReleaseTarget) returns (RhythmReleaseResponse)
+
+    @doc (
+        summary: "按客户端版本预览已发布目录"
+        description: "需要 rhythm.read。按数字段选择不高于请求版本的最高已发布版本，缺失、格式错误或无匹配时返回默认版。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler SelectRhythmRelease
+    get /api/v1/rhythm/selection (RhythmSelectionQuery) returns (RhythmVersionDetailResponse)
+}

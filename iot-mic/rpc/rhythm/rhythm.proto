@@ -431,6 +431,36 @@ message RhythmLevelView {
   string payload_hex = 10;
 }
 
+// RhythmReleaseTarget 标记操作者和路径中的律动版本主键，保留历史零主键。
+message RhythmReleaseTarget {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+}
+
+// RhythmRollbackTarget 按目标版本回退，允许在同一事务停用问题版本。
+message RhythmRollbackTarget {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 disable_id = 3;
+}
+
+// RhythmReleaseResult 返回版本的最终状态及审计所需的变更字段。
+message RhythmReleaseResult {
+  int64 id = 1;
+  string version = 2;
+  string status = 3;
+  bool is_default = 4;
+  optional int64 previous_default_id = 5;
+  optional int64 disabled_id = 6;
+  repeated string changed_fields = 7;
+}
+
+// RhythmSelectionQuery 按客户端数据版本选择已经发布的目录。
+message RhythmSelectionQuery {
+  int64 actor_id = 1;
+  string data_version = 2;
+}
+
 // Rhythm 维护律动版本、设备模式和处方。
 service Rhythm {
   // Check 保持原有服务就绪探测。
@@ -485,4 +515,17 @@ service Rhythm {
   rpc SetRhythmFit(RhythmFitInput) returns (RhythmDraftResult);
   // PreviewRhythmFit 模拟型号与能力适配。
   rpc PreviewRhythmFit(RhythmFitPreview) returns (RhythmFitResult);
+
+  // PublishRhythmRelease 发布草稿或重新启用版本。
+  rpc PublishRhythmRelease(RhythmReleaseTarget) returns (RhythmReleaseResult);
+  // DisableRhythmRelease 停用已发布版本。
+  rpc DisableRhythmRelease(RhythmReleaseTarget) returns (RhythmReleaseResult);
+  // SetRhythmDefault 切换已发布默认版。
+  rpc SetRhythmDefault(RhythmReleaseTarget) returns (RhythmReleaseResult);
+  // RollbackRhythmRelease 将默认版回退至历史版本。
+  rpc RollbackRhythmRelease(RhythmRollbackTarget) returns (RhythmReleaseResult);
+  // RefreshRhythmRelease 手动重建已发布目录缓存。
+  rpc RefreshRhythmRelease(RhythmReleaseTarget) returns (RhythmReleaseResult);
+  // SelectRhythmRelease 按客户端版本预览已发布目录。
+  rpc SelectRhythmRelease(RhythmSelectionQuery) returns (RhythmVersionDetail);
 }
