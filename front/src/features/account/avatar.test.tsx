@@ -41,8 +41,8 @@ it.each([false, true])(
     const now = Math.floor(Date.now() / 1000);
     const picture = {
       hasAvatar: true,
-      avatarUrl: "https://images.invalid/icon?key=sample&version=1",
-      avatarExpiresAt: now + 300,
+      avatarUrl: `https://images.invalid/media/avatars/${"c".repeat(64)}`,
+      avatarExpiresAt: 0,
     };
     const http = vi
       .fn<typeof fetch>()
@@ -120,13 +120,11 @@ it.each([false, true])(
       const html = render();
       expect(html.match(/<img/g)).toHaveLength(2);
       expect(html.match(/<img[^>]*referrerPolicy="no-referrer"/g)).toHaveLength(2);
-      expect(
-        html.match(/<img[^>]*src="https:\/\/images.invalid\/icon\?key=sample&amp;version=1"/g),
-      ).toHaveLength(2);
+      expect(html.split(`src="${picture.avatarUrl}"`)).toHaveLength(3);
       expect(html).not.toContain("test.avatar");
-      // 重新签发失败不能继续在活动入口展示未重新授权的旧地址。
+      // 重新读取失败时不能继续在活动入口展示未经确认的旧地址。
       http.mockImplementation(
-        // 使用测试网关返回签名服务暂不可用。
+        // 使用测试网关返回头像服务暂不可用。
         async () =>
           Response.json(
             { code: 503, message: "暂不可用", traceId: "", data: null },

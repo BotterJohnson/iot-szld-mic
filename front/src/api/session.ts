@@ -54,7 +54,7 @@ export interface Profile {
   userId: string;
   username: string;
   displayName: string;
-  // 旧会话可缺省，未设置时为空串和零。页面单独读取当前头像，避免复用旧签名。
+  // 旧会话可缺省。长期链接的过期时间为零，页面通过头像接口核对当前绑定。
   avatarUrl?: string;
   avatarExpiresAt?: number;
   roles: string[];

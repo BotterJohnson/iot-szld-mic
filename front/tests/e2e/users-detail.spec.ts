@@ -161,10 +161,6 @@ test("头像跨断点保留选图、上传锁及移除确认", async ({ page }) 
       if (method === "GET") reads++;
       else methods.push(method);
       if (method === "POST") await gate;
-      const issued = await page.evaluate(
-        // 续签的过期时间以模拟浏览器时间计算。
-        () => Math.floor(Date.now() / 1000),
-      );
       return route.fulfill({
         json: {
           code: 0,
@@ -172,10 +168,7 @@ test("头像跨断点保留选图、上传锁及移除确认", async ({ page }) 
           data:
             method === "DELETE"
               ? { hasAvatar: false }
-              : {
-                  ...avatarLink(method === "GET" ? `read-${reads}` : method),
-                  avatarExpiresAt: issued + 300,
-                },
+              : avatarLink(method === "GET" ? `read-${reads}` : method),
           traceId: "0123456789abcdef0123456789abcdef",
         },
       });
@@ -192,7 +185,8 @@ test("头像跨断点保留选图、上传锁及移除确认", async ({ page }) 
   await page.clock.fastForward(301000);
   expect(reads).toBe(1);
   await page.getByRole("tab", { name: "用户管理", exact: true }).click();
-  await expect(manage.locator("img")).toHaveAttribute("src", avatarLink("read-2").avatarUrl);
+  await expect(manage.locator("img")).toHaveAttribute("src", avatarLink("read-1").avatarUrl);
+  expect(reads).toBe(1);
   await manage.click();
   const dialog = page.getByRole("dialog", { name: "管理头像" });
   await dialog

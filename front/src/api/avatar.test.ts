@@ -18,8 +18,8 @@ const mine = "/api/v1/account/avatar";
 const managed = "/api/v1/identity/users/0/avatar?client=mini";
 const link = {
   hasAvatar: true,
-  avatarUrl: "http://127.0.0.1:9000/test/avatar.png?signature=mock%2Fvalue&expires=300",
-  avatarExpiresAt: 1_800_000_300,
+  avatarUrl: `http://127.0.0.1:18080/media/avatars/${"a".repeat(64)}`,
+  avatarExpiresAt: 0,
 };
 
 // 独立构造网关响应，错误正文不得传给页面。
@@ -68,7 +68,7 @@ const image = new File(
 );
 
 // 头像接口只返回链接，浏览器显示图片时不应通过网关请求层转发令牌。
-test("读取本人和指定账号的头像链接时只请求同源网关，保留签名原文", async () => {
+test("读取本人和指定账号的头像链接时只请求同源网关，保留长期地址原文", async () => {
   http
     .mockResolvedValueOnce(envelope({ ...link, objectKey: "private" }))
     .mockResolvedValueOnce(envelope(null, 404));
@@ -89,14 +89,23 @@ test("读取本人和指定账号的头像链接时只请求同源网关，保�
   }
 });
 
+// 已设置的历史头像没有公开地址，仍可移除。新上传必须返回可显示的地址。
+test("历史头像仅在读取时允许空地址，上传成功必须有长期链接", async () => {
+  const legacy = { ...link, avatarUrl: "" };
+  http.mockResolvedValueOnce(envelope(legacy)).mockResolvedValueOnce(envelope(legacy));
+  expect(await readAvatar(mini)).toEqual(legacy);
+  await expect(uploadAvatar(self, image)).rejects.toMatchObject({ kind: "invalid", traceId });
+  expect(http).toHaveBeenCalledTimes(2);
+});
+
 // 缺失路由时代理也可能返回普通 404 页面，不能误报为该账户没有头像。
 test("只有网关返回约定的资源不存在响应才退回默认头像", async () => {
   http.mockResolvedValueOnce(new Response("not found", { status: 404 }));
   await expect(readAvatar(self)).rejects.toMatchObject({ kind: "http", status: 404 });
 });
 
-// 仅交付可直接用于图片的地址，错误提示不包含临时签名和返回正文。
-test("读取与上传均拒绝不安全地址和无效过期秒，保留追踪号且不重试", async () => {
+// 仅交付可直接用于图片的地址，错误提示不包含头像地址和返回正文。
+test("读取与上传均拒绝不安全地址和非零过期时间，保留追踪号且不重试", async () => {
   const invalid = [
     { avatarUrl: "javascript:alert(1)" },
     { avatarUrl: "data:image/png;base64,AA==" },
@@ -104,8 +113,12 @@ test("读取与上传均拒绝不安全地址和无效过期秒，保留追踪�
     { avatarUrl: "https://account:secret@images.example.test/a" },
     { avatarUrl: "https://images.example.test/a#test" },
     { avatarUrl: "https://invalid host/test" },
-    { avatarUrl: "" },
-    { avatarExpiresAt: 0 },
+    { avatarUrl: `${link.avatarUrl}?v=1` },
+    { avatarUrl: link.avatarUrl.slice(0, -1) },
+    { avatarUrl: link.avatarUrl.replace("avatars", "files") },
+    { avatarUrl: link.avatarUrl.replace("127.", "user@127.") },
+    { avatarExpiresAt: 1_800_000_300 },
+    { avatarExpiresAt: "0" },
     { avatarExpiresAt: 1_800_000_300_000 },
     { avatarExpiresAt: 1_800_000_300.5 },
     { hasAvatar: false },
@@ -122,7 +135,10 @@ test("读取与上传均拒绝不安全地址和无效过期秒，保留追踪�
 
 // 上传不手工指定 multipart 边界、对象键或目标参数，移除没有正文。
 test("本人和管理目标均仅上传一个 file，上传返回新链接，删除只返回确认状态", async () => {
-  const uploadedLink = { ...link, avatarUrl: "https://images.example.test/new.png?sig=mock" };
+  const uploadedLink = {
+    ...link,
+    avatarUrl: `https://images.example.test/media/avatars/${"b".repeat(64)}`,
+  };
   for (const [target, path] of [
     [self, mine],
     [mini, managed],
@@ -206,22 +222,22 @@ test("头像请求遵守原有权限和会话隔离", async () => {
   expect(http).toHaveBeenCalledTimes(4);
 });
 
-// 旧会话没有头像字段，签名更新、清空和真正撤权应分别处理。
-test("资料中的临时链接轮换或清空不重置授权，撤权仍清理", async () => {
-  const signed: Profile = {
+// 旧会话没有头像字段，换图、清空和真正撤权应分别处理。
+test("资料中的头像链接替换或清空不重置授权，撤权仍清理", async () => {
+  const withAvatar: Profile = {
     ...profile,
     avatarUrl: link.avatarUrl,
     avatarExpiresAt: link.avatarExpiresAt,
   };
   const empty: Profile = { ...profile, avatarUrl: "", avatarExpiresAt: 0 };
   http
-    .mockResolvedValueOnce(envelope(signed))
+    .mockResolvedValueOnce(envelope(withAvatar))
     .mockResolvedValueOnce(envelope(empty))
     .mockResolvedValueOnce(envelope({ ...empty, permissions: [] }));
   const clear = vi.fn();
   const stop = session.subscribeAccess(clear);
   try {
-    for (const expected of [signed, empty]) {
+    for (const expected of [withAvatar, empty]) {
       await session.refresh();
       expect(session.getSnapshot()).toMatchObject({ status: "authenticated", profile: expected });
       expect(clear).not.toHaveBeenCalled();

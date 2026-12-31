@@ -32,15 +32,14 @@ interface AvatarProps {
 }
 
 const self: AvatarTarget = { kind: "self" };
-const renewalLeadMs = 10_000;
 
-// 同一图片的全部展示位置共享解码失败和补签状态，避免分别重试。
+// 同一图片的全部展示位置共享图片加载失败和重读状态，避免分别重试。
 interface AvatarImage extends AvatarLink {
   broken?: boolean;
   retried?: boolean;
 }
 
-// 已签发图片由浏览器直接加载，只有尚未上传的文件需要生成临时地址。
+// 长期链接图片由浏览器直接加载，只有尚未上传的文件需要生成临时地址。
 function Portrait({
   image,
   name,
@@ -83,7 +82,7 @@ function Portrait({
             () => onPreview?.(false)
           }
         />
-      ) : image && !image.broken ? (
+      ) : image?.avatarUrl && !image.broken ? (
         <img
           key={image.avatarUrl}
           alt=""
@@ -112,7 +111,7 @@ function useAvatar(target: AvatarTarget) {
       : profile.permissions.includes("user.read") &&
         (target.client === "web" || profile.permissions.includes("mini.manage")));
   const queryKey = useMemo(
-    // 同一账号在本人和管理员入口分别鉴权，不因普通重绘重置签名定时器。
+    // 同一账号在本人和管理员入口分别鉴权，缓存按入口隔离。
     () => ["avatar", profile?.userId, target] as const,
     [profile?.userId, target],
   );
@@ -129,13 +128,8 @@ function useAvatar(target: AvatarTarget) {
       signal.throwIfAborted();
       const previous = client.getQueryData<AvatarImage | null>(queryKey);
       const next = await readAvatar(target, signal);
-      // 损坏只自动重读一次。本机时钟超前时，连续签发的短链接也不能反复刷新。
-      if (
-        next &&
-        previous &&
-        (previous.broken || next.avatarExpiresAt * 1000 <= Date.now() + renewalLeadMs)
-      )
-        return { ...next, retried: true };
+      // 加载失败后只自动核对一次当前绑定，重复失败由用户决定是否重读。
+      if (next && previous?.broken) return { ...next, retried: true };
       return next;
     },
   });
@@ -145,30 +139,12 @@ function useAvatar(target: AvatarTarget) {
     if (!image || client.getQueryData(queryKey) !== image) return;
     client.setQueryData(queryKey, { ...image, broken: true });
   }
-  const { dataUpdatedAt, refetch } = query;
-  // 在签名到期前一次性续签；隐藏标签或切到其他浏览器页面时暂停，回来后重新核对。
+  const { refetch } = query;
+  // 仅在图片损坏时重读；同一头像的多个展示位置共用一次请求。
   useLayoutEffect(() => {
-    if (!active || !image) return;
-    const expiresAt = Math.min(image.avatarExpiresAt * 1000, dataUpdatedAt + 300_000);
-    const due = image.broken ? 0 : expiresAt - renewalLeadMs;
-    if (image.retried && due <= dataUpdatedAt) return;
-    let timer: number | undefined;
-    // 相同头像可能同时露出多次，旧事件直接丢弃，进行中的补签由查询层复用。
-    function schedule() {
-      window.clearTimeout(timer);
-      if (document.hidden || client.getQueryData(queryKey) !== image) return;
-      const wait = due - Date.now();
-      if (wait > 0) timer = window.setTimeout(schedule, wait);
-      else void refetch({ cancelRefetch: false });
-    }
-    schedule();
-    document.addEventListener("visibilitychange", schedule);
-    // 销毁、切换目标或替换图片后撤销旧地址的定时任务。
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", schedule);
-    };
-  }, [active, client, dataUpdatedAt, image, queryKey, refetch]);
+    if (active && image?.broken && !image.retried && client.getQueryData(queryKey) === image)
+      void refetch({ cancelRefetch: false });
+  }, [active, client, image, queryKey, refetch]);
   return { queryKey, profile, query, image, onFailure };
 }
 
@@ -273,7 +249,7 @@ function Editor({ name, target, editable, onOpenChange }: AvatarProps) {
         profile.permissions.includes("account.view")
       )
         keys.push(["avatar", profile.userId, self]);
-      // 同时取消本人和管理员入口的旧读取，写入确认后不再取一次同样的签名。
+      // 同时取消本人和管理员入口的旧读取，直接使用写入确认后的新地址。
       await Promise.all(
         keys.map(
           // 取消读取，禁止迟到的结果覆盖刚写入的头像。
@@ -340,7 +316,9 @@ function Editor({ name, target, editable, onOpenChange }: AvatarProps) {
           <p id={descriptionId}>
             {confirming
               ? "移除后将显示姓名首字。确认移除当前头像？"
-              : "支持 JPEG、PNG 和 WebP，最大 5 MiB。"}
+              : image?.avatarUrl === "" && !file
+                ? "旧头像暂无可用链接，请重新上传或移除。"
+                : "支持 JPEG、PNG 和 WebP，最大 5 MiB。"}
           </p>
           <div className="avatar-preview">
             <Portrait

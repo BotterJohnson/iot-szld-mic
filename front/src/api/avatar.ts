@@ -5,11 +5,11 @@ import { ApiError, protectedRequest } from "./session";
 export type AvatarTarget =
   { kind: "self" } | { kind: "user"; userId: string; client: "web" | "mini" };
 
-// 已设置头像时，网关返回临时读取地址和绝对过期时间（Unix 秒）。
+// 长期地址在替换或移除后失效。历史私有头像的地址为空，兼容字段固定为零。
 export interface AvatarLink {
   hasAvatar: true;
   avatarUrl: string;
-  avatarExpiresAt: number;
+  avatarExpiresAt: 0;
 }
 
 // 移除成功只返回已解除绑定的确认。
@@ -35,33 +35,31 @@ function isAvatarFile(value: File): boolean {
   );
 }
 
-// 网关已核实签名和来源，浏览器仅允许原样加载绝对 HTTP(S) 图片地址。
+// 只允许网关约定的绝对图片地址，不附带凭据、查询参数或片段。
 function isAvatarUrl(value: unknown): value is string {
-  if (typeof value !== "string" || !/^https?:\/\/[^/]/i.test(value) || /[\s\\#]/.test(value))
-    return false;
-  try {
-    const url = new URL(value);
-    return !url.username && !url.password;
-  } catch {
-    // 解析失败时不能将带签名的原始异常传给界面。
-    return false;
-  }
+  return (
+    typeof value === "string" &&
+    /^https?:\/\/[^/?#@\\\s]+\/media\/avatars\/[a-f0-9]{64}$/.test(value) &&
+    URL.canParse(value)
+  );
 }
 
-// 网关按服务端时间核验有效期。这里只检查 Unix 秒，避免本机时钟偏差误判刚签发的链接。
+// 读取时保留历史头像的已设置状态，空地址不能直接用作图片来源。
 function isAvatarLink(value: unknown): value is AvatarLink {
   const data = value as Partial<AvatarLink> | null;
   return (
     data?.hasAvatar === true &&
-    isAvatarUrl(data.avatarUrl) &&
-    typeof data.avatarExpiresAt === "number" &&
-    Number.isSafeInteger(data.avatarExpiresAt) &&
-    data.avatarExpiresAt > 0 &&
-    data.avatarExpiresAt < 10_000_000_000
+    data.avatarExpiresAt === 0 &&
+    (data.avatarUrl === "" || isAvatarUrl(data.avatarUrl))
   );
 }
 
-// 仅交付网关签发的三个字段，不向图片地址发送会话令牌。
+// 新上传成功时网关必须已经生成可读取的长期地址。
+function isUploadedAvatar(value: unknown): value is AvatarLink {
+  return isAvatarLink(value) && value.avatarUrl !== "";
+}
+
+// 只缓存契约中的三个字段，不向图片地址发送会话令牌。
 function avatarLink({ avatarUrl, avatarExpiresAt }: AvatarLink): AvatarLink {
   return { hasAvatar: true, avatarUrl, avatarExpiresAt };
 }
@@ -91,7 +89,11 @@ export async function uploadAvatar(target: AvatarTarget, file: File): Promise<Av
     throw new ApiError("http", "请选择不超过 5 MiB 的 JPEG、PNG 或 WebP 图片", 400);
   const body = new FormData();
   body.set("file", file, "avatar");
-  const data = await protectedRequest(avatarPath(target), { method: "POST", body }, isAvatarLink);
+  const data = await protectedRequest(
+    avatarPath(target),
+    { method: "POST", body },
+    isUploadedAvatar,
+  );
   return avatarLink(data);
 }
 

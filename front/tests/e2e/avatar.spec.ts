@@ -9,7 +9,12 @@ const accountPath = "/api/v1/account/avatar";
 const usersPath = "/api/v1/identity/users";
 
 // 仅在本机开发页面模拟网关，拦截全部 API，未声明的请求不向后端透传。
-async function openAvatar(page: Page, reader = false, existing = false, broken = false) {
+async function openAvatar(
+  page: Page,
+  reader = false,
+  existing: boolean | "legacy" = false,
+  broken = false,
+) {
   const images = await avatarImages(page);
   images.broken = broken;
   const permissions = reader ? ["user.read"] : ["account.view"];
@@ -78,11 +83,8 @@ async function openAvatar(page: Page, reader = false, existing = false, broken =
         if (method === "GET") {
           state.reads++;
           if (state.hasAvatar) {
-            const issued = await page.evaluate(
-              // 续签时沿用浏览器时钟，保证每次返回时有效期仍为五分钟。
-              () => Math.floor(Date.now() / 1000),
-            );
-            const data = { ...avatarLink(`self-${state.reads}`), avatarExpiresAt: issued + 300 };
+            const data = avatarLink(state.uploads ? "uploaded" : "self-1");
+            if (state.hasAvatar === "legacy") data.avatarUrl = "";
             return route.fulfill({ json: { code: 0, message: "OK", traceId, data } });
           }
           return route.fulfill({
@@ -168,7 +170,7 @@ test("本人头像从首字到上传再到确认移除，侧栏同步更新", as
   await expect(top.locator("img")).toHaveAttribute("src", avatarLink("uploaded").avatarUrl);
   await expect(manage.locator("img")).toHaveAttribute("src", avatarLink("uploaded").avatarUrl);
   await page.reload();
-  await expect(top.locator("img")).toHaveAttribute("src", avatarLink("self-2").avatarUrl);
+  await expect(top.locator("img")).toHaveAttribute("src", avatarLink("uploaded").avatarUrl);
   await expect(manage.locator("img")).toHaveJSProperty("naturalWidth", 1);
   expect(state.reads).toBe(2);
   await manage.click();
@@ -222,8 +224,8 @@ test("已有头像在管理弹窗中正确显示", async ({ page }) => {
   expect(state.images.requests).toContain(avatarLink("self-1").avatarUrl);
 });
 
-// 模拟链接失效后只自动重读一次，人工重试取得新链接，不重放上传。
-test("签名图片持续失效时允许重新读取且无重试循环", async ({ page }) => {
+// 模拟链接失效后只自动重读一次，人工重试核对当前链接，不重放上传。
+test("头像图片持续失效时允许重新读取且无重试循环", async ({ page }) => {
   const state = await openAvatar(page, false, true, true);
   await page.getByRole("button", { name: "管理头像" }).click();
   const dialog = page.getByRole("dialog", { name: "管理头像" });
@@ -239,8 +241,8 @@ test("签名图片持续失效时允许重新读取且无重试循环", async ({
   expect(state.uploads + state.removals).toBe(0);
 });
 
-// 同一页面退出再登录，签名链接不得残留在新账号的界面或浏览器存储。
-test("退出后切换无头像账号，清除原图片且不持久化签名", async ({ page }) => {
+// 同一页面退出再登录，长期链接不得残留在新账号的界面或浏览器存储。
+test("退出后切换无头像账号，清除原图片且不持久化链接", async ({ page }) => {
   const images = await avatarImages(page);
   await mockGateway(page);
   const link = avatarLink("admin");
@@ -261,7 +263,7 @@ test("退出后切换无头像账号，清除原图片且不持久化签名", as
   await expect(top.locator("img")).toHaveAttribute("src", link.avatarUrl);
   expect(
     await page.evaluate(
-      // 只返回是否含测试签名，不输出任何会话内容。
+      // 只返回是否含测试地址，不输出任何会话内容。
       () => JSON.stringify([localStorage, sessionStorage]).includes("avatar.invalid"),
     ),
   ).toBe(false);
@@ -273,19 +275,39 @@ test("退出后切换无头像账号，清除原图片且不持久化签名", as
   expect(images.denied).toEqual([]);
 });
 
-// 快进浏览器时钟，验证已显示的同一账号只续签一次且所有位置同步。
-test("可见头像在五分钟链接到期前自动续签", async ({ page }) => {
+// 只有历史绑定时显示姓名首字，允许管理，但不能加载空地址。
+test("历史头像没有公开链接时仍可移除或重新上传", async ({ page }) => {
+  const state = await openAvatar(page, false, "legacy");
+  const manage = page.getByRole("button", { name: "管理头像" });
+  await manage.click();
+  const dialog = page.getByRole("dialog", { name: "管理头像" });
+  await expect(dialog).toContainText("旧头像暂无可用链接");
+  await expect(dialog.getByRole("button", { name: "移除头像" })).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.locator(".avatar")).toHaveText("林");
+  await expect(page.locator(".avatar img")).toHaveCount(0);
+  expect(state.images.requests).toEqual([]);
+  await dialog.locator("input[type=file]").setInputFiles(file);
+  await dialog.getByRole("button", { name: "保存头像" }).click();
+  await expect(manage.locator("img")).toHaveAttribute("src", avatarLink("uploaded").avatarUrl);
+  expect(state.reads).toBe(1);
+  expect(state.uploads).toBe(1);
+  expect(state.images.denied).toEqual([]);
+});
+
+// 超过旧链接的五分钟期限后，侧栏和个人主页应继续复用同一份头像。
+test("长期头像不按时间续签", async ({ page }) => {
   await page.clock.install();
   const state = await openAvatar(page, false, true);
   const top = page.getByRole("button", { name: "用户菜单" }).locator(".avatar img");
   const home = page.getByRole("button", { name: "管理头像" }).locator("img");
   await expect(top).toHaveJSProperty("naturalWidth", 1);
   await expect(home).toHaveAttribute("src", avatarLink("self-1").avatarUrl);
-  await page.clock.fastForward(295000);
-  await expect(top).toHaveAttribute("src", avatarLink("self-2").avatarUrl);
-  await expect(home).toHaveAttribute("src", avatarLink("self-2").avatarUrl);
+  await page.clock.fastForward(360000);
+  await expect(top).toHaveAttribute("src", avatarLink("self-1").avatarUrl);
+  await expect(home).toHaveAttribute("src", avatarLink("self-1").avatarUrl);
   await expect(home).toHaveJSProperty("naturalWidth", 1);
-  expect(state.reads).toBe(2);
+  expect(state.reads).toBe(1);
   expect(state.images.denied).toEqual([]);
   expect(state.unexpected).toEqual([]);
 });
