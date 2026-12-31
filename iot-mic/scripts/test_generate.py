@@ -150,6 +150,21 @@ class GenerationTest(unittest.TestCase):
             self.assertEqual(defs["DeviceAdminOption"]["required"], ["id"])
             self.assertEqual(defs["UserAdminDetailData"]["properties"]["profile"]["required"], ["realName"])
 
+    # 设备授权字段不能标为必填，只有可读但未上报的快照字段允许 null。
+    def test_device_query_contract(self):
+        props = {"id": {}, "sn": {}, "lastHeartbeatAt": {}, "firmwareVersion": {}}
+        page = {"in": "query", "name": "page", "required": True, "default": 1}
+        data = {"paths": {"/api/v1/devices": {"get": {"parameters": [page]}}},
+                "definitions": {"DeviceDetailData": {"required": list(props), "properties": props},
+                                "DeviceSummary": {"required": ["id", "sn"]}}}
+        generate.complete_management_docs(data)
+        for item in data["definitions"].values():
+            self.assertEqual(item["required"], ["id"])
+        self.assertFalse(page.get("required"))
+        self.assertNotIn("x-nullable", props["sn"])
+        for field in ("lastHeartbeatAt", "firmwareVersion"):
+            self.assertTrue(props[field]["x-nullable"])
+
     # 删除角色从查询参数取入口，列表有默认页码时不要求客户端显式传参。
     def test_identity_query_parameters(self):
         role = "/api/v1/identity/roles/{id}"

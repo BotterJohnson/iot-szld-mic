@@ -6,6 +6,8 @@ Middlewares:
     IgnoreContentMethods:
       - /device.Device/SearchGrantDevices
       - /device.Device/ValidateGrantTargets
+      - /device.Device/ListDevices
+      - /device.Device/GetDevice
 Log:
   Mode: file
   Encoding: json

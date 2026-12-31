@@ -49,17 +49,25 @@ func (a grantSet) scopes() []*pb.GrantScope {
 		}
 		return []*pb.GrantScope{all}
 	}
+	return a.scopesFor("device_scope.read")
+}
+
+// scopesFor 只取同一有效角色覆盖的设备和可读字段，调用方按业务固定动作。
+func (a grantSet) scopesFor(action string) []*pb.GrantScope {
 	var result []*pb.GrantScope
 	for _, id := range slices.Sorted(maps.Keys(a)) {
 		role := a[id]
-		if !role.permissions["device_scope.read"] || role.scope == "none" || role.scope == "selected" && len(role.devices) == 0 {
+		if !role.permissions[action] || !(role.scope == "all" || role.scope == "selected" && len(role.devices) > 0) {
 			continue
 		}
 		scope := &pb.GrantScope{All: role.scope == "all"}
 		if !scope.All {
 			scope.DeviceIds = slices.Sorted(maps.Keys(role.devices))
 		}
-		for code := range role.fields {
+		for code, access := range role.fields {
+			if access != "read" && access != "write" {
+				continue
+			}
 			name := grantfields.Canonical(code)
 			if grantfields.Allowed(name, false) && !slices.Contains(scope.ReadableFields, name) {
 				scope.ReadableFields = append(scope.ReadableFields, name)

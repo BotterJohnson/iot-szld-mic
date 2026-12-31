@@ -182,6 +182,11 @@ def correct_required(schema, name, optional):
             schema["required"] = required
         else:
             del schema["required"]
+    # 快照字段仅在有权时出现，字段存在但没有上报时允许显式 null。
+    if name == "DeviceDetailData":
+        for field in ("lastHeartbeatAt", "firmwareVersion"):
+            if field in schema.get("properties", {}):
+                schema["properties"][field]["x-nullable"] = True
     for prop in schema.get("properties", {}).values():
         if "$ref" in prop:
             correct_required(prop, prop.get("$ref", "").removeprefix("#/definitions/"), optional)
@@ -200,9 +205,9 @@ def complete_avatar_docs(item):
 
 
 # goctl 1.11 不识别 omitempty，且把 DELETE 的查询参数当成表单。只校正管理契约中已生成的字段。
-def complete_identity_docs(spec):
+def complete_management_docs(spec):
     optional = {}
-    for source in (ROOT/"api/desc/identity").glob("*.api"):
+    for source in (ROOT/"api/desc").glob("*/*.api"):
         # 管理端将选填 JSON 字段显式标为 omitempty，指针本身不表示可省略。
         for name, body in re.findall(r"(?ms)^type\s+(\w+)\s*\{(.*?)^\}", source.read_text(encoding="utf-8")):
             optional[name] = set(re.findall(r'json:"(\w+),omitempty"', body))
@@ -211,7 +216,7 @@ def complete_identity_docs(spec):
     for path, item in spec["paths"].items():
         if path in ("/api/v1/account/avatar", "/api/v1/identity/users/{id}/avatar"):
             complete_avatar_docs(item)
-        if not path.startswith("/api/v1/identity/"):
+        if not path.startswith("/api/v1/identity/") and path != "/api/v1/devices":
             continue
         for method in ("get", "delete"):
             for param in item.get(method, {}).get("parameters", []):
@@ -226,7 +231,7 @@ def save_spec(path, data):
     current = json.loads(data)
     complete_health_responses(current)
     complete_session_docs(current)
-    complete_identity_docs(current)
+    complete_management_docs(current)
     complete_business_errors(current)
     data = json.dumps(current, ensure_ascii=False, indent=2).encode("utf-8")
     current.pop("x-date", None)

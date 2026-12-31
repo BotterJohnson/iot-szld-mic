@@ -92,7 +92,24 @@ func TestLocalAdminAuthority(t *testing.T) {
 	if err != nil || !grants.has(action) {
 		t.Fatal("撤销直接授权误伤组授权", adminError(err))
 	}
+	// 组授权仍有效时，空清单不提供设备。加入合成设备后只取该角色的可读字段。
+	if len(grants.scopesFor(action)) != 0 {
+		t.Fatal("空设备清单应隐藏全部设备")
+	}
+	deviceID := -newID()
+	insert("INSERT INTO identity.sys_role_device(id,client,role_id,device_id) VALUES($1,'web',$2,$3)", newID(), role, deviceID)
+	insert("INSERT INTO identity.sys_role_field(id,client,role_id,field_code,access_level) VALUES($1,'web',$2,'version','read')", newID(), role)
+	grants, err = actorGrants(ctx, tx, actor)
+	scope := grants.scopesFor(action)
+	if err != nil || len(scope) != 1 || scope[0].All || !slices.Equal(scope[0].DeviceIds, []int64{deviceID}) ||
+		!slices.Equal(scope[0].ReadableFields, []string{"firmware_version"}) {
+		t.Fatal("组角色的设备清单与旧版固件字段授权未生效")
+	}
 	insert("UPDATE identity.sys_group SET enabled=false WHERE id=$1", group)
+	grants, err = actorGrants(ctx, tx, actor)
+	if err != nil || len(grants.scopesFor(action)) != 0 {
+		t.Fatal("组停用后仍有设备读取范围")
+	}
 	if err := requireAdminWithActions(ctx, tx, []string{action}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal("仅有停用组授权的用户不得作为最后一名管理员")
 	}

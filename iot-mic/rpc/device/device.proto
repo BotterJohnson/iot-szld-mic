@@ -54,7 +54,39 @@ message ValidateGrantTargetsResponse {
   repeated GrantField fields = 2;
 }
 
-// Device 提供设备状态和授权目录。
+// ListDevicesRequest 在逐角色核验的 device.read 范围内按 SN 或通信编号分页。
+message ListDevicesRequest {
+  repeated GrantDeviceScope scopes = 1;
+  string keyword = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// ListDevicesResponse 仅包含已授权设备的总数和当前页。
+message ListDevicesResponse {
+  int64 total = 1;
+  repeated GrantDevice items = 2;
+}
+
+// GetDeviceRequest 按设备主键和当前 device.read 范围读取单台设备。
+message GetDeviceRequest {
+  repeated GrantDeviceScope scopes = 1;
+  int64 id = 2;
+}
+
+// DeviceDetail 独立标明心跳与固件的可读性，区分未上报和无权查看。
+message DeviceDetail {
+  int64 id = 1;
+  optional string device_no = 2;
+  optional string sn = 3;
+  optional string name = 4;
+  optional int64 last_heartbeat_at = 5; // 有效心跳接收时间，Unix 秒。
+  optional string firmware_version = 6;
+  bool can_read_heartbeat = 7;
+  bool can_read_firmware = 8;
+}
+
+// Device 提供设备状态、授权目录和设备查询。
 service Device {
   // Check 检查设备服务是否就绪。
   rpc Check(CheckRequest) returns (CheckResponse);
@@ -62,4 +94,8 @@ service Device {
   rpc SearchGrantDevices(SearchGrantDevicesRequest) returns (SearchGrantDevicesResponse);
   // ValidateGrantTargets 对照在档设备和字段目录批量校验授权目标。
   rpc ValidateGrantTargets(ValidateGrantTargetsRequest) returns (ValidateGrantTargetsResponse);
+  // ListDevices 仅用当前账号可读的 SN 和通信编号检索设备。
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  // GetDevice 读取当前账号可见的设备标识、最后心跳和固件版本。
+  rpc GetDevice(GetDeviceRequest) returns (DeviceDetail);
 }

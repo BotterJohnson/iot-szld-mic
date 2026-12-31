@@ -3,20 +3,21 @@ package model
 import (
 	"context"
 	"database/sql"
+	"strings"
 
 	"github.com/BotterJohnson/iot-szld-mic/internal/grantfields"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/pb/pb"
 )
 
-// GrantDB 仅提供授权选择所需的只读查询，支持使用同一测试事务。
+// GrantDB 为授权选择和设备中心提供只读查询，支持使用同一测试事务。
 type GrantDB interface {
 	// QueryContext 查询授权候选设备和总数。
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	// QueryRowContext 一次核验所有设备主键。
+	// QueryRowContext 核验主键或读取单台设备快照。
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// GrantDevices 封装设备授权的只读数据访问。
+// GrantDevices 封装按授权范围过滤的设备只读查询。
 type GrantDevices struct {
 	DB GrantDB
 }
@@ -46,10 +47,24 @@ func (s *deviceSet) include(scope *pb.GrantDeviceScope) {
 	}
 }
 
-// Search 先按字段收集范围，再仅用可读值搜索，避免通过总数推断隐藏内容。
+// Search 保持授权候选项按可读编号、SN 和名称搜索。
 func (m GrantDevices) Search(ctx context.Context, req *pb.SearchGrantDevicesRequest) (*pb.SearchGrantDevicesResponse, error) {
+	page, err := m.search(ctx, req.Scopes, req.Keyword, req.Page, req.PageSize, true)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.SearchGrantDevicesResponse{Total: page.Total, Items: page.Items}, nil
+}
+
+// List 在设备中心只允许按可读的通信编号和 SN 匹配，名称仅用于展示。
+func (m GrantDevices) List(ctx context.Context, req *pb.ListDevicesRequest) (*pb.ListDevicesResponse, error) {
+	return m.search(ctx, req.Scopes, strings.TrimSpace(req.Keyword), req.Page, req.PageSize, false)
+}
+
+// search 先按字段收集范围，再仅用可读值搜索，避免通过总数推断隐藏内容。
+func (m GrantDevices) search(ctx context.Context, scopes []*pb.GrantDeviceScope, keyword string, page, pageSize int32, matchName bool) (*pb.ListDevicesResponse, error) {
 	var devices, numbers, serials, names deviceSet
-	for _, scope := range req.Scopes {
+	for _, scope := range scopes {
 		devices.include(scope)
 		for _, code := range scope.GetReadableFields() {
 			switch grantfields.Canonical(code) {
@@ -62,7 +77,7 @@ func (m GrantDevices) Search(ctx context.Context, req *pb.SearchGrantDevicesRequ
 			}
 		}
 	}
-	reply := &pb.SearchGrantDevicesResponse{}
+	reply := &pb.ListDevicesResponse{}
 	if !devices.all && len(devices.ids) == 0 {
 		return reply, nil
 	}
@@ -77,15 +92,15 @@ func (m GrantDevices) Search(ctx context.Context, req *pb.SearchGrantDevicesRequ
 		SELECT * FROM visible WHERE $9::text=''
 			OR strpos(lower(device_no),lower($9)) > 0
 			OR strpos(lower(sn),lower($9)) > 0
-			OR strpos(lower(name),lower($9)) > 0
+			OR ($12::boolean AND strpos(lower(name),lower($9)) > 0)
 	)
 	SELECT totals.n, p.id, p.device_no, p.sn, p.name
 	FROM (SELECT count(*) AS n FROM matched) totals
 	LEFT JOIN (SELECT * FROM matched ORDER BY id LIMIT $10 OFFSET $11) p ON true
 	ORDER BY p.id`
-	offset := int64(req.Page-1) * int64(req.PageSize)
+	offset := int64(page-1) * int64(pageSize)
 	rows, err := m.DB.QueryContext(ctx, query, devices.all, devices.ids, numbers.all, numbers.ids,
-		serials.all, serials.ids, names.all, names.ids, req.Keyword, req.PageSize, offset)
+		serials.all, serials.ids, names.all, names.ids, keyword, pageSize, offset, matchName)
 	if err != nil {
 		return nil, err
 	}

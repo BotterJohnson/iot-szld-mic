@@ -11,3 +11,80 @@ service gateway-api {
     @handler DeviceHealth
     get /health/services/device returns (InternalStatus)
 }
+
+// DeviceListRequest 仅查询可读的 SN 和通信编号，按文本保留前导零。
+type DeviceListRequest {
+    Keyword string `form:"keyword,optional"` // 最多 128 个字符，空值列出授权设备
+    Page int32 `form:"page,default=1"` // 从 1 开始
+    PageSize int32 `form:"pageSize,default=20"` // 每页 1 至 100 条
+}
+
+// DeviceSummary 只返回本机可见的标识，未分配的 SN 省略。
+type DeviceSummary {
+    Id string `json:"id"` // 有符号十进制设备主键
+    DeviceNo *string `json:"deviceNo,omitempty"`
+    Sn *string `json:"sn,omitempty"`
+    Name *string `json:"name,omitempty"`
+}
+
+// DeviceListData 包含过滤后的总数和按设备主键升序排列的当前页。
+type DeviceListData {
+    Total int64 `json:"total"`
+    Items []DeviceSummary `json:"items"`
+}
+
+// DeviceListResponse 对应设备列表查询成功结果。
+type DeviceListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data DeviceListData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// DeviceDetailRequest 仅从路径接收稳定的设备主键。
+type DeviceDetailRequest {
+    Id string `path:"id"` // 有符号十进制设备主键
+}
+
+// DeviceDetailData 外层指针区分无权字段，内层空值表示有权限但尚未上报。
+type DeviceDetailData {
+    Id string `json:"id"`
+    DeviceNo *string `json:"deviceNo,omitempty"`
+    Sn *string `json:"sn,omitempty"`
+    Name *string `json:"name,omitempty"`
+    LastHeartbeatAt **int64 `json:"lastHeartbeatAt,omitempty"` // Unix 秒，未上报为 null
+    FirmwareVersion **string `json:"firmwareVersion,omitempty"` // 实际上报版本，未上报为 null
+}
+
+// DeviceDetailResponse 对应单台设备及最新快照查询结果。
+type DeviceDetailResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data DeviceDetailData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: devicequery
+    authType: Bearer
+    tags: "设备管理"
+)
+service gateway-api {
+    @doc (
+        summary: "按 SN 或通信编号查询设备"
+        description: "需要 device.read。只在可读编号中忽略大小写匹配文本子串，授权过滤后计数和分页。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListDevices
+    get /api/v1/devices (DeviceListRequest) returns (DeviceListResponse)
+
+    @doc (
+        summary: "读取设备最后心跳和上报固件版本"
+        description: "需要 device.read。无权查看的字段省略，心跳或固件版本可读但未上报时返回 null。设备不在授权范围或不存在时统一返回 404。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetDevice
+    get /api/v1/devices/:id (DeviceDetailRequest) returns (DeviceDetailResponse)
+}

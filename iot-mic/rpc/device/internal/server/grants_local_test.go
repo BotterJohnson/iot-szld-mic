@@ -3,7 +3,9 @@
 package server
 
 import (
+	"context"
 	"crypto/rand"
+	"database/sql"
 	"strings"
 	"testing"
 
@@ -14,29 +16,39 @@ import (
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/pb/pb"
 )
 
-// TestLocalGrantDevices 在开发库独立事务内验证设备范围、字段过滤和批量校验，不保留样本。
-func TestLocalGrantDevices(t *testing.T) {
+// deviceTestTx 仅在 V2 开发库建立独立测试事务，任何退出路径均回滚。
+func deviceTestTx(t *testing.T) *sql.Tx {
+	t.Helper()
 	t.Chdir("../../../..")
 	db, err := localdev.OpenDB()
 	if err != nil {
 		t.Fatal("设备授权开发库配置不可用")
 	}
-	defer db.Close()
+	// 事务回滚后释放测试连接池。
+	t.Cleanup(func() { db.Close() })
 	ctx := t.Context()
-	tx, err := db.BeginTx(ctx, nil)
+	// 测试上下文在执行 Cleanup 前即取消，事务的回滚由下方清理函数负责。
+	tx, err := db.BeginTx(context.WithoutCancel(ctx), nil)
 	if err != nil {
 		t.Fatal("无法启动设备授权测试事务")
 	}
 	// 无论用例是否中断都撤销本次样本，并检查回滚结果。
-	defer func() {
+	t.Cleanup(func() {
 		if err := tx.Rollback(); err != nil {
 			t.Error("设备授权测试事务未正常回滚")
 		}
-	}()
+	})
 	var database string
 	if err := tx.QueryRowContext(ctx, "SELECT current_database()").Scan(&database); err != nil || database != "iot_szld_v2" {
 		t.Fatal("未连接预期开发库")
 	}
+	return tx
+}
+
+// TestLocalGrantDevices 在开发库独立事务内验证设备范围、字段过滤和批量校验，不保留样本。
+func TestLocalGrantDevices(t *testing.T) {
+	ctx := t.Context()
+	tx := deviceTestTx(t)
 	first := -idgen.Device()
 	second, third := first+1, first+2
 	key := "00" + rand.Text()

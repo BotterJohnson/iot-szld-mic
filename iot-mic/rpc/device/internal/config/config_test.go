@@ -11,7 +11,7 @@ import (
 func TestDeviceGrantLogPrivacy(t *testing.T) {
 	var cfg Config
 	conf.MustLoad("../../etc/device.yaml", &cfg)
-	for _, method := range []string{"SearchGrantDevices", "ValidateGrantTargets"} {
+	for _, method := range []string{"SearchGrantDevices", "ValidateGrantTargets", "ListDevices", "GetDevice"} {
 		if !slices.Contains(cfg.Middlewares.StatConf.IgnoreContentMethods, "/device.Device/"+method) {
 			t.Errorf("%s 未关闭请求正文日志", method)
 		}

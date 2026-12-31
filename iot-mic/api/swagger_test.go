@@ -289,6 +289,39 @@ func checkIdentityDocs(t *testing.T, spec swaggerSpec) {
 	}
 }
 
+// checkDeviceQueryDocs 检查管理端设备查询动作、分页默认值和按权限省略的字段。
+func checkDeviceQueryDocs(t *testing.T, spec swaggerSpec) {
+	t.Helper()
+	for path, result := range map[string]string{"/api/v1/devices": "DeviceListResponse", "/api/v1/devices/{id}": "DeviceDetailResponse"} {
+		op := spec.Paths[path]["get"]
+		if !reflect.DeepEqual(op.Security, []map[string][]string{{"Bearer": {}}}) ||
+			op.Responses["200"].Schema.Ref != "#/definitions/"+result ||
+			op.Responses["403"].Schema.Ref != "#/definitions/BusinessError" {
+			t.Errorf("%s 设备查询鉴权或返回类型错误", path)
+		}
+		if result == "DeviceDetailResponse" {
+			if len(op.Parameters) != 1 || op.Parameters[0].In != "path" || op.Parameters[0].Name != "id" ||
+				!op.Parameters[0].Required || op.Parameters[0].Type != "string" || op.Responses["404"].Schema.Ref != "#/definitions/BusinessError" {
+				t.Error("设备详情需要路径主键和统一的不存在响应")
+			}
+		} else {
+			if len(op.Parameters) != 3 {
+				t.Error("设备列表只接受关键词和分页")
+			}
+			for _, param := range op.Parameters {
+				if param.In != "query" || param.Required {
+					t.Errorf("列表参数 %s 必须是可选的查询参数", param.Name)
+				}
+			}
+		}
+	}
+	for _, name := range []string{"DeviceSummary", "DeviceDetailData"} {
+		if !slices.Equal(spec.Definitions[name].Required, []string{"id"}) {
+			t.Errorf("%s 只有设备主键始终可见", name)
+		}
+	}
+}
+
 // TestSwaggerContracts 双向核对正式路由与全量文档。仅开放文档按审核清单限制路径、方法和定义。
 func TestSwaggerContracts(t *testing.T) {
 	t.Chdir("..")
@@ -324,6 +357,7 @@ func TestSwaggerContracts(t *testing.T) {
 	}
 	checkCaptchaDoc(t, all)
 	checkIdentityDocs(t, all)
+	checkDeviceQueryDocs(t, all)
 	checkAvatarDocs(t, all)
 	checkRegistrationDoc(t, all)
 	bearer := all.SecurityDefinitions["Bearer"]

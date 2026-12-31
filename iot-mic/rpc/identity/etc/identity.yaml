@@ -53,6 +53,7 @@ Middlewares:
       - /identity.Identity/ReplaceRoleFields
       - /identity.Identity/PreviewPermission
       - /identity.Identity/GetGrantScope
+      - /identity.Identity/GetDeviceReadScope
       - /identity.Identity/GetAvatar
       - /identity.Identity/ResolveAvatar
       - /identity.Identity/SetAvatar

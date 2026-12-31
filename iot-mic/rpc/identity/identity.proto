@@ -640,6 +640,10 @@ message PreviewPermissionReply {
 message GetGrantScopeRequest {
   int64 actor_id = 1;
 }
+// GetDeviceReadScopeRequest 只接收已验证的 Web 操作者，设备查询动作由服务端固定。
+message GetDeviceReadScopeRequest {
+  int64 actor_id = 1;
+}
 // GrantScope 保留同一角色的设备范围和字段，禁止跨角色拼接。
 message GrantScope {
   bool all = 1;
@@ -807,4 +811,6 @@ service Identity {
 
   // GetGrantScope 按角色返回后台操作者能管理的设备及其可读字段。
   rpc GetGrantScope(GetGrantScopeRequest) returns (GetGrantScopeReply);
+  // GetDeviceReadScope 按有效角色返回 device.read 的设备和可读字段，不继承管理权限。
+  rpc GetDeviceReadScope(GetDeviceReadScopeRequest) returns (GetGrantScopeReply);
 }
