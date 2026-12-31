@@ -3,7 +3,7 @@ type PreviewPermissionRequest {
     Client string `json:"client"` // 账号入口 web 或 mini
     UserId string `json:"userId"` // 有符号十进制用户编号
     Action string `json:"action"` // 目标端的权限编码
-    DeviceId *string `json:"deviceId,omitempty"` // 设备动作必传，编号可以为零或负数
+    DeviceId *string `json:"deviceId,omitempty"` // 已有设备动作必传，编号可为零或负数，建档和导入省略
     WriteFields []string `json:"writeFields"` // 本次写入的全部字段，无写入时传空数组
 }
 

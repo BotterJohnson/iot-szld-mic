@@ -33,7 +33,7 @@ func TestValidateGrantTargets(t *testing.T) {
 	service := NewDeviceServer(&svc.ServiceContext{})
 	request := &pb.ValidateGrantTargetsRequest{}
 	reply, err := service.ValidateGrantTargets(t.Context(), request)
-	if err != nil || !reply.GetValid() || len(reply.GetFields()) != 7 {
+	if err != nil || !reply.GetValid() || len(reply.GetFields()) != 15 {
 		t.Fatal("空请求应返回授权目录")
 	}
 	request.FieldCodes = []string{"firmware_version", "sn", "name"}
@@ -41,11 +41,11 @@ func TestValidateGrantTargets(t *testing.T) {
 	if reply, err := service.ValidateGrantTargets(t.Context(), request); err != nil || !reply.GetValid() {
 		t.Fatal("可读字段和允许写入的字段应能一起校验")
 	}
-	request.WriteFields = []string{"name", "sn"}
+	request.WriteFields = []string{"name", "status"}
 	if reply, err := service.ValidateGrantTargets(t.Context(), request); err != nil || reply.GetValid() {
 		t.Fatal("夹带只读字段应使整批写入授权无效")
 	}
-	request.FieldCodes = []string{"sn", "iccid"}
+	request.FieldCodes = []string{"sn", "unknown_field"}
 	request.WriteFields = nil
 	if reply, err := service.ValidateGrantTargets(t.Context(), request); err != nil || reply.GetValid() {
 		t.Fatal("未知字段应使整批读取授权无效")

@@ -16,6 +16,13 @@ message GrantDeviceScope {
   bool all = 1;
   repeated int64 device_ids = 2;
   repeated string readable_fields = 3;
+  repeated string writable_fields = 4;
+}
+
+// DeviceAccess 由管理网关转发本次动作的操作者和逐个角色的设备范围，不接受 HTTP 正文覆盖。
+message DeviceAccess {
+  int64 actor_id = 1;
+  repeated GrantDeviceScope scopes = 2;
 }
 // SearchGrantDevicesRequest 按可读编号或名称搜索授权候选设备。
 message SearchGrantDevicesRequest {
@@ -173,6 +180,916 @@ message CatalogWriteResponse {
   repeated string changed_fields = 2;
 }
 
+// FleetFields 按字段提交档案，空字符串清空非必填项，空型号表示解除绑定。
+message FleetFields {
+  optional string device_no = 1;
+  optional string sn = 2;
+  optional string name = 3;
+  optional int64 model_id = 4;
+  bool clear_model = 5;
+  optional string client_type = 6;
+  optional string language_code = 7;
+  optional string bluetooth_mac = 8;
+  optional string sensor_mac = 9;
+  optional string iccid = 10;
+}
+
+// FleetDevice 返回当前角色可见的档案，字段无权或未填写时省略。
+message FleetDevice {
+  int64 id = 1;
+  optional string device_no = 2;
+  optional string sn = 3;
+  optional string name = 4;
+  optional int64 model_id = 5;
+  optional string client_type = 6;
+  optional string language_code = 7;
+  optional string bluetooth_mac = 8;
+  optional string sensor_mac = 9;
+  optional string iccid = 10;
+  optional string status = 11;
+}
+
+// FleetDelta 预览归类前后每项能力与单机例外的实际值。
+message FleetDelta {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  bool before = 4;
+  bool after = 5;
+  optional bool override = 6;
+}
+
+// FleetPreview 返回可用于一次确认的档案和能力配置快照摘要。
+message FleetPreview {
+  string confirmation = 1;
+  repeated FleetDelta items = 2;
+}
+
+// FleetResult 返回成功写入的业务主键。
+message FleetResult {
+  int64 id = 1;
+  repeated string changed_fields = 2;
+}
+
+// FleetImportRow 返回导入行号、成功主键或稳定失败代码。
+message FleetImportRow {
+  int32 row = 1;
+  optional int64 id = 2;
+  optional string error = 3;
+}
+
+// FleetImportData 按输入顺序保留导入成功和失败行。
+message FleetImportData {
+  repeated FleetImportRow rows = 1;
+}
+
+// FleetPage 返回授权过滤后的总数与档案列表。
+message FleetPage {
+  int64 total = 1;
+  repeated FleetDevice items = 2;
+}
+
+// FleetCode 仅按可见标识生成扫码载荷和 PNG。
+message FleetCode {
+  string payload = 1;
+  string png_base64 = 2;
+}
+
+// FleetExportData 返回授权档案导出总数和当前页的 CSV 文本。
+message FleetExportData {
+  int64 total = 1;
+  string csv = 2;
+}
+
+// FleetCapability 展示能力总开关、型号默认值、单机覆盖和最终效果。
+message FleetCapability {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  bool enabled = 4;
+  bool model_default = 5;
+  optional bool override = 6;
+  optional string reason = 7;
+  bool effective = 8;
+}
+
+// FleetCapabilities 列出能力字典或型号及单机的实际配置。
+message FleetCapabilities {
+  repeated FleetCapability items = 1;
+}
+
+// FleetImpact 统计型号默认值变更对未被覆盖设备的实际影响。
+message FleetImpact {
+  int64 affected = 1;
+  string confirmation = 2;
+}
+
+// FleetGroup 返回分组的直接父级及本身状态。
+message FleetGroup {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  optional int64 parent_id = 4;
+  bool enabled = 5;
+}
+
+// FleetGroups 列出设备分组或设备的直接所属组。
+message FleetGroups {
+  repeated FleetGroup items = 1;
+}
+
+// FleetEvent 记录创建、首次激活、禁用和恢复的来源与原因。
+message FleetEvent {
+  string event_id = 1;
+  optional string from_status = 2;
+  string to_status = 3;
+  optional int64 operator_id = 4;
+  string reason = 5;
+  int64 occurred_at = 6;
+}
+
+// FleetEvents 按时间倒序分页展示设备生命周期记录。
+message FleetEvents {
+  int64 total = 1;
+  repeated FleetEvent items = 2;
+}
+
+// FleetTargetRequest 指定设备、型号或目录主键。
+message FleetTargetRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+}
+
+// FleetDirectoryRequest 无需附加查询参数的目录请求。
+message FleetDirectoryRequest {
+  DeviceAccess access = 1;
+}
+
+// FleetCreateRequest 按提交字段建档并生成初始事件。
+message FleetCreateRequest {
+  DeviceAccess access = 1;
+  FleetFields fields = 2;
+}
+
+// FleetUpdateRequest 修改一台设备的指定字段，涉及型号变更时须传预览确认值。
+message FleetUpdateRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  FleetFields fields = 3;
+  optional string confirmation = 4;
+}
+
+// FleetPreviewRequest 预览切换到目标型号或解除绑定的效果。
+message FleetPreviewRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  optional int64 model_id = 3;
+}
+
+// FleetCodeRequest 选择二维码使用的可见标识 sn 或 device_no。
+message FleetCodeRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  string field = 3;
+}
+
+// FleetScanRequest 按二维码文本精确查找可见设备。
+message FleetScanRequest {
+  DeviceAccess access = 1;
+  string payload = 2;
+}
+
+// FleetImportRequest 一次导入最多 200 行，按行隔离业务错误，成功行统一提交。
+message FleetImportRequest {
+  DeviceAccess access = 1;
+  repeated FleetFields rows = 2;
+}
+
+// FleetSearchRequest 按可读编号、状态、型号和分组筛选，可显式包含下级。
+message FleetSearchRequest {
+  DeviceAccess access = 1;
+  optional string keyword = 2;
+  optional string status = 3;
+  optional int64 model_id = 4;
+  repeated int64 group_ids = 5;
+  optional bool include_children = 6;
+  optional int32 page = 7;
+  optional int32 page_size = 8;
+}
+
+// FleetCapabilityCreateRequest 登记新的全局能力字典。
+message FleetCapabilityCreateRequest {
+  DeviceAccess access = 1;
+  string code = 2;
+  string name = 3;
+  optional bool enabled = 4;
+}
+
+// FleetCapabilityUpdateRequest 更新能力名称和总开关。
+message FleetCapabilityUpdateRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  string name = 3;
+  optional bool enabled = 4;
+}
+
+// FleetDefaultRequest 预览型号默认开关变更。
+message FleetDefaultRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  optional int64 capability_id = 3;
+  optional bool enabled = 4;
+}
+
+// FleetConfirmDefaultRequest 确认并保存型号默认开关变更。
+message FleetConfirmDefaultRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  optional int64 capability_id = 3;
+  optional bool enabled = 4;
+  string confirmation = 5;
+}
+
+// FleetOverrideRequest 按设备覆盖能力，必须注明依据。
+message FleetOverrideRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  optional int64 capability_id = 3;
+  optional bool enabled = 4;
+  string reason = 5;
+}
+
+// FleetResetRequest 移除指定单机例外，恢复当前型号默认值。
+message FleetResetRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  optional int64 capability_id = 3;
+}
+
+// FleetGroupCreateRequest 新增分组，根组的 parentId 传空字符串。
+message FleetGroupCreateRequest {
+  DeviceAccess access = 1;
+  optional int64 parent_id = 2;
+  string code = 3;
+  string name = 4;
+  optional bool enabled = 5;
+}
+
+// FleetGroupUpdateRequest 变更直接父组、名称和启用状态。
+message FleetGroupUpdateRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  optional int64 parent_id = 3;
+  string name = 4;
+  optional bool enabled = 5;
+}
+
+// FleetMembersRequest 替换设备直接所属组，空数组表示移出全部组。
+message FleetMembersRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  repeated int64 group_ids = 3;
+}
+
+// FleetActivateRequest 使用唯一事件号首次激活设备。
+message FleetActivateRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  string event_id = 3;
+  string reason = 4;
+}
+
+// FleetStatusRequest 禁用或恢复设备，事件号用于核对重复请求。
+message FleetStatusRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  string event_id = 3;
+  optional bool enabled = 4;
+  string reason = 5;
+}
+
+// FleetHistoryRequest 分页查询生命周期记录。
+message FleetHistoryRequest {
+  DeviceAccess access = 1;
+  optional int64 id = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// OpsDeviceRequest 按设备主键查询快照。
+message OpsDeviceRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+}
+
+// OpsWindowRequest 按 Unix 毫秒查询闭开时间窗内的采样和区间，最长 31 天。
+message OpsWindowRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  int64 from_ms = 3;
+  int64 to_ms = 4;
+}
+
+// OpsListRequest 按设备主键分页查询运维记录。
+message OpsListRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// OpsCommandsRequest 按请求号精确回查，省略则查询全部指令。
+message OpsCommandsRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+  string request_id = 5;
+}
+
+// OpsRunRequest 提供启动或停止指令的幂等请求号。
+message OpsRunRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  string request_id = 3;
+}
+
+// OpsModeRequest 提供模式切换请求号和协议模式值。
+message OpsModeRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  string request_id = 3;
+  optional int32 mode_value = 4;
+}
+
+// OpsFaultRequest 按设备及故障主键查询维修详情。
+message OpsFaultRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  int64 fault_id = 3;
+}
+
+// OpsReportRequest 新增人工故障并关联私有附件编号。
+message OpsReportRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  string description = 3;
+  repeated int64 file_ids = 4;
+}
+
+// OpsRepairRequest 按设备和故障追加维修记录。
+message OpsRepairRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  int64 fault_id = 3;
+  string detail = 4;
+}
+
+// OpsCloseRequest 按设备和故障登记最终结果。
+message OpsCloseRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  int64 fault_id = 3;
+  string resolution = 4;
+}
+
+// OpsSnapshot 展示有权读取的设备快照，无记录时 reported 为 false。
+message OpsSnapshot {
+  bool reported = 1;
+  string connectivity = 2;
+  optional int64 last_heartbeat_at_ms = 3;
+  optional int64 last_reported_at_ms = 4;
+  optional int64 state_event_at_ms = 5;
+  optional string hardware_code = 6;
+  optional string firmware_version = 7;
+  optional string usage_state = 8;
+  optional int32 raw_run_status = 9;
+  optional int32 mode_value = 10;
+  optional int32 frequency_hz = 11;
+  optional int32 reported_seconds = 12;
+  optional int32 light = 13;
+  optional int32 sound = 14;
+}
+
+// OpsHeartbeat 心跳采样的实际接收时刻和相邻真实心跳间隔。
+message OpsHeartbeat {
+  int64 received_at_ms = 1;
+  optional int64 gap_ms = 2;
+  optional string hardware_code = 3;
+  optional string firmware_version = 4;
+}
+
+// OpsPeriod 在线、离线或未知区间与查询窗口的交集。
+message OpsPeriod {
+  string state = 1;
+  int64 from_ms = 2;
+  int64 to_ms = 3;
+}
+
+// OpsTimeline 展示查询窗口中的心跳及连续区间。
+message OpsTimeline {
+  repeated OpsHeartbeat samples = 1;
+  repeated OpsPeriod periods = 2;
+}
+
+// OpsSession 展示使用时段和结束证据。
+message OpsSession {
+  int64 id = 1;
+  int64 started_at_ms = 2;
+  optional int64 ended_at_ms = 3;
+  string status = 4;
+  optional int32 mode_value = 5;
+  optional string end_reason = 6;
+}
+
+// OpsUsage 单列待核实数量，仅汇总有结束证据的时长。
+message OpsUsage {
+  int64 total = 1;
+  int64 completed_ms = 2;
+  int64 unresolved = 3;
+  repeated OpsSession items = 4;
+}
+
+// OpsCommand 标明指令实际发送与应答证据，缺少应答时无 ackAtMs。
+message OpsCommand {
+  int64 id = 1;
+  string request_id = 2;
+  string command = 3;
+  string status = 4;
+  int64 created_at_ms = 5;
+  optional int64 sent_at_ms = 6;
+  optional int64 ack_at_ms = 7;
+  optional string reason = 8;
+}
+
+// OpsCommandList 返回指令总数和当前页。
+message OpsCommandList {
+  int64 total = 1;
+  repeated OpsCommand items = 2;
+}
+
+// OpsFault 展示人工故障、状态和结案证据。
+message OpsFault {
+  int64 id = 1;
+  string description = 2;
+  string status = 3;
+  int64 created_at_ms = 4;
+  optional int64 closed_at_ms = 5;
+  optional string resolution = 6;
+}
+
+// OpsRepair 展示故障维修过程记录。
+message OpsRepair {
+  int64 id = 1;
+  string detail = 2;
+  int64 created_at_ms = 3;
+}
+
+// OpsFaultList 返回人工故障总数和当前页。
+message OpsFaultList {
+  int64 total = 1;
+  repeated OpsFault items = 2;
+}
+
+// OpsFaultDetail 展示单张故障单的私有附件编号和维修历史。
+message OpsFaultDetail {
+  OpsFault fault = 1;
+  repeated int64 file_ids = 2;
+  repeated OpsRepair repairs = 3;
+}
+
+// OpsResult 返回本次创建或处理的故障单主键。
+message OpsResult {
+  int64 id = 1;
+}
+
+// OpsRunState 表示受信网关的运行状态证据。每个新开始必须有稳定的唯一事件号。
+message OpsRunState {
+  string event_id = 1;
+  string usage_state = 2; // 空串仅更新协议参数；using、idle、unknown 分别代表可靠开机、停机、结束证据缺失。
+  optional int32 raw_run_status = 3;
+  optional int32 mode_value = 4;
+  optional int32 frequency_hz = 5;
+  optional int32 reported_seconds = 6;
+  optional int32 light = 7;
+  optional int32 sound = 8;
+}
+
+// OpsHeartbeatEvent 以通信编号定位设备，按网关接收毫秒和同毫秒顺序裁决。
+message OpsHeartbeatEvent {
+  string device_no = 1;
+  int64 received_at_ms = 2;
+  int32 sequence = 3; // 0 至 999，作为毫秒内顺序。
+  string hardware_code = 4;
+  string firmware_version = 5;
+  OpsRunState state = 6;
+}
+
+// OpsStateEvent 仅更新运行状态和任意上报时间。
+message OpsStateEvent {
+  string device_no = 1;
+  int64 received_at_ms = 2;
+  int32 sequence = 3;
+  OpsRunState state = 4;
+}
+
+// OpsConnectivityEvent 显式声明离线或采集异常，未知时不补造离线记录。
+message OpsConnectivityEvent {
+  string device_no = 1;
+  int64 received_at_ms = 2;
+  int32 sequence = 3;
+  string state = 4; // online、offline、unknown。
+}
+
+// OpsReceipt 接收网关回执，真实应答须提供发送时间与应答时间。
+message OpsReceipt {
+  string device_no = 1;
+  string request_id = 2;
+  string status = 3; // sent、ack、timeout、failed。
+  optional int64 sent_at_ms = 4;
+  optional int64 ack_at_ms = 5;
+}
+
+// OpsEventResult 仅在事件推进业务状态时返回已应用。
+message OpsEventResult {
+  bool applied = 1;
+}
+
+// OpsCleanupRequest 限制本轮最多清理的到期采样数量。
+message OpsCleanupRequest {
+  int32 limit = 1;
+}
+
+// OpsCleanupReply 返回实际清理的记录数。
+message OpsCleanupReply {
+  int64 deleted = 1;
+}
+
+// VerifyFaultImageRequest 限定本次有权查看的设备和单一私有图片。
+message VerifyFaultImageRequest {
+  DeviceAccess access = 1;
+  int64 device_id = 2;
+  int64 file_id = 3;
+}
+
+// VerifyFaultImageReply 仅在设备范围与故障附件均匹配时允许读取。
+message VerifyFaultImageReply {
+  bool allowed = 1;
+}
+
+// LocationPage 查询分页。
+message LocationPage {
+  DeviceAccess access = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+// LocationNewPolicy 新建策略。
+message LocationNewPolicy {
+  DeviceAccess access = 1;
+  string name = 2;
+  optional bool enabled = 3;
+  string query_mode = 4;
+  int32 interval_days = 5;
+  int32 max_interval_days = 6;
+  optional int32 monthly_limit = 7;
+}
+
+// LocationEditPolicy 更新全局策略。
+message LocationEditPolicy {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  string name = 3;
+  optional bool enabled = 4;
+  string query_mode = 5;
+  int32 interval_days = 6;
+  int32 max_interval_days = 7;
+  optional int32 monthly_limit = 8;
+}
+
+// LocationDevice 按设备查询。
+message LocationDevice {
+  DeviceAccess access = 1;
+  int64 id = 2;
+}
+
+// LocationSet 配置单机策略和下次执行时间。
+message LocationSet {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  int64 policy_id = 3;
+  optional bool enabled = 4;
+  optional int64 next_at = 5;
+}
+
+// LocationManual 为设备发起手动定位。
+message LocationManual {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  string request_id = 3;
+}
+
+// LocationTaskQuery 按设备查询任务进度。
+message LocationTaskQuery {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  string request_id = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+// LocationMapQuery 分页查询可见设备最新定位。
+message LocationMapQuery {
+  DeviceAccess access = 1;
+  optional int64 device_id = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// LocationReviewQuery 查询位置变化复核记录。
+message LocationReviewQuery {
+  DeviceAccess access = 1;
+  optional int64 device_id = 2;
+  string status = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+// LocationDecision 提交位置变化人工结论。
+message LocationDecision {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  string status = 3;
+  string note = 4;
+}
+
+// LocationPolicy 定位策略及北京时间当月已发起调用数。
+message LocationPolicy {
+  int64 id = 1;
+  string name = 2;
+  bool enabled = 3;
+  string query_mode = 4;
+  int32 interval_days = 5;
+  int32 max_interval_days = 6;
+  int32 monthly_limit = 7;
+  int64 monthly_used = 8;
+}
+
+// LocationPolicies 策略分页。
+message LocationPolicies {
+  int64 total = 1;
+  repeated LocationPolicy items = 2;
+}
+
+// LocationSaved 操作目标主键。
+message LocationSaved {
+  int64 id = 1;
+}
+
+// LocationSetting 单机策略与开关，未配置时无策略主键。
+message LocationSetting {
+  int64 device_id = 1;
+  optional int64 policy_id = 2;
+  bool enabled = 3;
+  bool policy_enabled = 4;
+  optional int64 next_at = 5;
+}
+
+// LocationTask 手动或自动任务的进度、失败原因及时间。
+message LocationTask {
+  int64 id = 1;
+  int64 device_id = 2;
+  string request_id = 3;
+  string source = 4;
+  optional int64 policy_id = 5;
+  int64 scheduled_at = 6;
+  optional int64 started_at = 7;
+  optional int64 finished_at = 8;
+  string status = 9;
+  string reason = 10;
+}
+
+// LocationTasks 任务分页。
+message LocationTasks {
+  int64 total = 1;
+  repeated LocationTask items = 2;
+}
+
+// LocationDay 北京时间自然日实际成功数、失败数、待确认数与计划数。
+message LocationDay {
+  string date = 1;
+  int64 success = 2;
+  int64 failed = 3;
+  int64 pending = 4;
+  int64 planned = 5;
+}
+
+// LocationCalendar 今天前四十五天到后四十四天。
+message LocationCalendar {
+  string today = 1;
+  repeated LocationDay days = 2;
+}
+
+// LocationPoint 实际定位的坐标、精度和时间。
+message LocationPoint {
+  int64 id = 1;
+  double longitude = 2;
+  double latitude = 3;
+  string coordinate_system = 4;
+  double accuracy_m = 5;
+  int64 located_at = 6;
+  string province = 7;
+  string city = 8;
+  string district = 9;
+  string address = 10;
+}
+
+// LocationLatest 单机最新定位，未定位时不返回定位点。
+message LocationLatest {
+  int64 device_id = 1;
+  LocationPoint point = 2;
+}
+
+// LocationMap 按设备分页的定位结果。
+message LocationMap {
+  int64 total = 1;
+  repeated LocationLatest items = 2;
+}
+
+// LocationReview 两次定位的距离、精度与人工复核结论。
+message LocationReview {
+  int64 id = 1;
+  int64 device_id = 2;
+  LocationPoint previous = 3;
+  LocationPoint current = 4;
+  double distance_m = 5;
+  string status = 6;
+  optional int64 reviewed_at = 7;
+  string note = 8;
+}
+
+// LocationReviews 位置复核分页。
+message LocationReviews {
+  int64 total = 1;
+  repeated LocationReview items = 2;
+}
+
+// OtaPage 查询分页和可选的关键词。
+message OtaPage {
+  DeviceAccess access = 1;
+  string keyword = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// OtaFirmware 固件版本及实际适配硬件。
+message OtaFirmware {
+  int64 id = 1;
+  int64 hardware_id = 2;
+  string hardware_code = 3;
+  string version = 4;
+  int64 file_id = 5;
+  string sha256 = 6;
+  string release_notes = 7;
+  bool enabled = 8;
+}
+
+// OtaFirmwares 查询固件清单。
+message OtaFirmwares {
+  int64 total = 1;
+  repeated OtaFirmware items = 2;
+}
+
+// OtaNewFirmware 按硬件和文件主键登记固件。
+message OtaNewFirmware {
+  DeviceAccess access = 1;
+  int64 hardware_id = 2;
+  string version = 3;
+  int64 file_id = 4;
+  string release_notes = 5;
+  optional bool enabled = 6;
+}
+
+// OtaEditFirmware 更新说明和开关，使用前可换文件。
+message OtaEditFirmware {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  int64 file_id = 3;
+  string release_notes = 4;
+  optional bool enabled = 5;
+}
+
+// OtaDevice 按设备主键查询升级偏好。
+message OtaDevice {
+  DeviceAccess access = 1;
+  int64 id = 2;
+}
+
+// OtaPreference 返回自动或手动偏好及可选固件。
+message OtaPreference {
+  string mode = 1;
+  optional int64 firmware_id = 2;
+}
+
+// OtaSetPreference 保存单机偏好，自动模式下不指定固件。
+message OtaSetPreference {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  string mode = 3;
+  optional int64 firmware_id = 4;
+}
+
+// OtaPreview 预览去重后的逐台适配结果并建立待放行批次。
+message OtaPreview {
+  DeviceAccess access = 1;
+  int64 firmware_id = 2;
+  repeated int64 device_ids = 3;
+  int32 batch_size = 4;
+}
+
+// OtaTaskSummary 显示当前可见目标数量和未复核失败数量。
+message OtaTaskSummary {
+  int64 id = 1;
+  string version = 2;
+  string status = 3;
+  int64 total = 4;
+  int64 pending_review = 5;
+  int64 created_at = 6;
+}
+
+// OtaTasks 分页回查当前可见的任务。
+message OtaTasks {
+  int64 total = 1;
+  repeated OtaTaskSummary items = 2;
+}
+
+// OtaTaskQuery 查看任务及逐台结果，可仅查待复核失败项。
+message OtaTaskQuery {
+  DeviceAccess access = 1;
+  int64 id = 2;
+  bool pending_only = 3;
+}
+
+// OtaTargetView 逐台展示传输和后续心跳的独立证据。
+message OtaTargetView {
+  int64 id = 1;
+  int64 device_id = 2;
+  optional int64 batch_id = 3;
+  int32 sequence_no = 4;
+  string batch_status = 5;
+  string status = 6;
+  string reason = 7;
+  int32 progress = 8;
+  string confirmation = 9;
+  optional int64 transferred_at = 10;
+  optional int64 protected_until = 11;
+  optional int64 reported_at = 12;
+  optional string reported_version = 13;
+  optional string original_version = 14;
+  optional int64 reviewed_at = 15;
+}
+
+// OtaTaskView 返回任务版本及获准查看的逐台结果。
+message OtaTaskView {
+  int64 id = 1;
+  string version = 2;
+  string status = 3;
+  repeated OtaTargetView items = 4;
+}
+
+// OtaTargetAction 指定目标或批次主键。
+message OtaTargetAction {
+  DeviceAccess access = 1;
+  int64 id = 2;
+}
+
+// OtaSaved 返回业务主键及用于后台审计的实际变更字段。
+message OtaSaved {
+  int64 id = 1;
+  repeated string changed_fields = 2;
+}
+
+// OtaClaim 设备通信网关仅为当前设备拉取已放行的下一项任务。
+message OtaClaim { int64 device_id = 1; }
+
+// OtaTransfer 下发锁定的任务、目标版本及待校验文件标识。
+message OtaTransfer {
+  int64 target_id = 1;
+  int64 file_id = 2;
+  string version = 3;
+  string sha256 = 4;
+  int64 size = 5;
+}
+
+// OtaProgress 通信网关按目标主键单调推进传输阶段。
+message OtaProgress {
+  int64 target_id = 1;
+  int64 device_id = 2;
+  string status = 3;
+  int32 progress = 4;
+  string reason = 5;
+}
+
 // Device 提供设备状态、授权查询和产品目录管理。
 service Device {
   // Check 检查设备服务是否就绪。
@@ -209,4 +1126,144 @@ service Device {
   rpc UpdateHardware(CatalogUpdateRequest) returns (CatalogWriteResponse);
   // SetHardwareStatus 启停硬件码。停用保留已有记录。
   rpc SetHardwareStatus(CatalogStatusRequest) returns (CatalogWriteResponse);
+
+  // GetFleetDevice 读取有权查看的设备档案。
+  rpc GetFleetDevice(FleetTargetRequest) returns (FleetDevice);
+  // CreateFleetDevice 新建设备档案。
+  rpc CreateFleetDevice(FleetCreateRequest) returns (FleetResult);
+  // UpdateFleetDevice 修改设备档案。
+  rpc UpdateFleetDevice(FleetUpdateRequest) returns (FleetResult);
+  // PreviewFleetModel 预览改型号后的能力。
+  rpc PreviewFleetModel(FleetPreviewRequest) returns (FleetPreview);
+  // GetFleetCode 生成设备二维码。
+  rpc GetFleetCode(FleetCodeRequest) returns (FleetCode);
+  // ScanFleetCode 扫码回查原档案。
+  rpc ScanFleetCode(FleetScanRequest) returns (FleetDevice);
+  // ImportFleetDevices 逐行导入设备并生成建档事件。
+  rpc ImportFleetDevices(FleetImportRequest) returns (FleetImportData);
+  // SearchFleetDevices 组合筛选有权查看的设备。
+  rpc SearchFleetDevices(FleetSearchRequest) returns (FleetPage);
+  // ExportFleetDevices 按范围和字段导出档案。
+  rpc ExportFleetDevices(FleetSearchRequest) returns (FleetExportData);
+  // ListFleetCapabilities 查询全局能力字典。
+  rpc ListFleetCapabilities(FleetDirectoryRequest) returns (FleetCapabilities);
+  // CreateFleetCapability 新增能力。
+  rpc CreateFleetCapability(FleetCapabilityCreateRequest) returns (FleetResult);
+  // UpdateFleetCapability 维护能力总开关。
+  rpc UpdateFleetCapability(FleetCapabilityUpdateRequest) returns (FleetResult);
+  // GetFleetDefaults 查询型号能力默认配置。
+  rpc GetFleetDefaults(FleetTargetRequest) returns (FleetCapabilities);
+  // PreviewFleetDefault 预览型号能力变更影响。
+  rpc PreviewFleetDefault(FleetDefaultRequest) returns (FleetImpact);
+  // SetFleetDefault 确认型号能力默认设置。
+  rpc SetFleetDefault(FleetConfirmDefaultRequest) returns (FleetResult);
+  // GetFleetCapabilities 查看单机能力。
+  rpc GetFleetCapabilities(FleetTargetRequest) returns (FleetCapabilities);
+  // SetFleetOverride 设置单机例外。
+  rpc SetFleetOverride(FleetOverrideRequest) returns (FleetResult);
+  // RemoveFleetOverride 恢复当前型号默认值。
+  rpc RemoveFleetOverride(FleetResetRequest) returns (FleetResult);
+  // ListFleetGroups 读取设备分组树。
+  rpc ListFleetGroups(FleetDirectoryRequest) returns (FleetGroups);
+  // CreateFleetGroup 创建设备组。
+  rpc CreateFleetGroup(FleetGroupCreateRequest) returns (FleetResult);
+  // UpdateFleetGroup 修改设备组或移动父级。
+  rpc UpdateFleetGroup(FleetGroupUpdateRequest) returns (FleetResult);
+  // GetFleetGroups 查看设备的直接所属组。
+  rpc GetFleetGroups(FleetTargetRequest) returns (FleetGroups);
+  // SetFleetGroups 修改设备分组关系。
+  rpc SetFleetGroups(FleetMembersRequest) returns (FleetResult);
+  // ActivateFleetDevice 首次激活设备。
+  rpc ActivateFleetDevice(FleetActivateRequest) returns (FleetResult);
+  // SetFleetStatus 禁用或恢复设备。
+  rpc SetFleetStatus(FleetStatusRequest) returns (FleetResult);
+  // GetFleetHistory 查询设备生命周期记录。
+  rpc GetFleetHistory(FleetHistoryRequest) returns (FleetEvents);
+
+  // GetDeviceSnapshot 读取设备运行快照。
+  rpc GetDeviceSnapshot(OpsDeviceRequest) returns (OpsSnapshot);
+  // GetDeviceTimeline 查询采样心跳和在线区间。
+  rpc GetDeviceTimeline(OpsWindowRequest) returns (OpsTimeline);
+  // GetDeviceUsage 汇总并分页查询使用时段。
+  rpc GetDeviceUsage(OpsListRequest) returns (OpsUsage);
+  // StartDeviceRun 提交启动指令。
+  rpc StartDeviceRun(OpsRunRequest) returns (OpsCommand);
+  // StopDeviceRun 提交停止指令。
+  rpc StopDeviceRun(OpsRunRequest) returns (OpsCommand);
+  // ApplyDeviceMode 提交模式切换指令。
+  rpc ApplyDeviceMode(OpsModeRequest) returns (OpsCommand);
+  // ListDeviceCommands 按请求号回查或分页查询通信记录。
+  rpc ListDeviceCommands(OpsCommandsRequest) returns (OpsCommandList);
+  // ListDeviceFaults 分页查询人工故障反馈。
+  rpc ListDeviceFaults(OpsListRequest) returns (OpsFaultList);
+  // GetDeviceFault 读取故障详情、附件编号和维修时间线。
+  rpc GetDeviceFault(OpsFaultRequest) returns (OpsFaultDetail);
+  // ReportDeviceFault 登记人工故障和已核验的私有图片。
+  rpc ReportDeviceFault(OpsReportRequest) returns (OpsResult);
+  // AddDeviceRepair 追加故障维修记录。
+  rpc AddDeviceRepair(OpsRepairRequest) returns (OpsResult);
+  // CloseDeviceFault 登记最终结果并关闭故障单。
+  rpc CloseDeviceFault(OpsCloseRequest) returns (OpsResult);
+  // RecordDeviceHeartbeat 可信网关提交有效心跳，可同时携带运行状态。
+  rpc RecordDeviceHeartbeat(OpsHeartbeatEvent) returns (OpsEventResult);
+  // RecordDeviceState 可信网关提交运行状态或模式变化，不刷新心跳。
+  rpc RecordDeviceState(OpsStateEvent) returns (OpsEventResult);
+  // RecordDeviceConnectivity 可信网关提交真实在线、离线或未知事件。
+  rpc RecordDeviceConnectivity(OpsConnectivityEvent) returns (OpsEventResult);
+  // RecordCommandReceipt 按请求号记录通信网关的实际发送、应答、失败或超时。
+  rpc RecordCommandReceipt(OpsReceipt) returns (OpsEventResult);
+  // ExpireDeviceSamples 内部定时任务按到期时间分批清理采样。
+  rpc ExpireDeviceSamples(OpsCleanupRequest) returns (OpsCleanupReply);
+  // VerifyFaultImage 按设备范围和故障图片关联核验读取权限。
+  rpc VerifyFaultImage(VerifyFaultImageRequest) returns (VerifyFaultImageReply);
+
+  // ListLocationPolicies 分页查询定位策略与当月用量。
+  rpc ListLocationPolicies(LocationPage) returns (LocationPolicies);
+  // CreateLocationPolicy 新建定位策略。
+  rpc CreateLocationPolicy(LocationNewPolicy) returns (LocationSaved);
+  // UpdateLocationPolicy 更新策略、总开关与月预算。
+  rpc UpdateLocationPolicy(LocationEditPolicy) returns (LocationSaved);
+  // GetLocationSetting 查询设备定位设置。
+  rpc GetLocationSetting(LocationDevice) returns (LocationSetting);
+  // SetLocationSetting 设置单机自动定位。
+  rpc SetLocationSetting(LocationSet) returns (LocationSaved);
+  // RequestLocation 按请求号发起手动定位。
+  rpc RequestLocation(LocationManual) returns (LocationTask);
+  // ListLocationTasks 查询设备定位任务。
+  rpc ListLocationTasks(LocationTaskQuery) returns (LocationTasks);
+  // GetLocationCalendar 查询九十天定位日历。
+  rpc GetLocationCalendar(LocationDevice) returns (LocationCalendar);
+  // ListLatestLocations 分页查询设备最新位置。
+  rpc ListLatestLocations(LocationMapQuery) returns (LocationMap);
+  // ListLocationReviews 查询疑似位置变化。
+  rpc ListLocationReviews(LocationReviewQuery) returns (LocationReviews);
+  // DecideLocationReview 确认迁移或位置未变。
+  rpc DecideLocationReview(LocationDecision) returns (LocationSaved);
+
+  // ListFirmware 查询固件版本。
+  rpc ListFirmware(OtaPage) returns (OtaFirmwares);
+  // CreateFirmware 登记已验证的固件。
+  rpc CreateFirmware(OtaNewFirmware) returns (OtaSaved);
+  // UpdateFirmware 维护固件及启用状态。
+  rpc UpdateFirmware(OtaEditFirmware) returns (OtaSaved);
+  // GetOtaSetting 读取升级偏好。
+  rpc GetOtaSetting(OtaDevice) returns (OtaPreference);
+  // SetOtaSetting 设置升级偏好。
+  rpc SetOtaSetting(OtaSetPreference) returns (OtaSaved);
+  // PreviewOta 预览升级目标并保存待放行批次。
+  rpc PreviewOta(OtaPreview) returns (OtaTaskView);
+  // ListOtaTasks 查询有权查看的升级任务。
+  rpc ListOtaTasks(OtaPage) returns (OtaTasks);
+  // GetOtaTask 查看传输进度和心跳证据。
+  rpc GetOtaTask(OtaTaskQuery) returns (OtaTaskView);
+  // ReleaseOtaBatch 放行或继续灰度批次。
+  rpc ReleaseOtaBatch(OtaTargetAction) returns (OtaSaved);
+  // PauseOtaBatch 暂停后续领取。
+  rpc PauseOtaBatch(OtaTargetAction) returns (OtaSaved);
+  // ReviewOtaTarget 复核失败或版本不符的目标。
+  rpc ReviewOtaTarget(OtaTargetAction) returns (OtaSaved);
+  // ClaimOtaTransfer 通过可信网关为设备原子领取一次传输任务。
+  rpc ClaimOtaTransfer(OtaClaim) returns (OtaTransfer);
+  // ReportOtaProgress 只记录真实传输进度，不将传输完成作为安装成功证据。
+  rpc ReportOtaProgress(OtaProgress) returns (OtaSaved);
 }

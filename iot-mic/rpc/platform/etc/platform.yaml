@@ -11,6 +11,9 @@ Middlewares:
       - /platform.Platform/ListMiniOperations
       - /platform.Platform/StoreAvatar
       - /platform.Platform/ReadAvatar
+      - /platform.Platform/StoreDeviceFile
+      - /platform.Platform/ReadFaultImage
+      - /platform.Platform/ReadOtaFile
 Log:
   Mode: file
   Encoding: json

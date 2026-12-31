@@ -69,11 +69,15 @@ func (a grantSet) scopesFor(action string) []*pb.GrantScope {
 				continue
 			}
 			name := grantfields.Canonical(code)
+			if access == "write" && grantfields.Allowed(code, true) {
+				scope.WritableFields = append(scope.WritableFields, code)
+			}
 			if grantfields.Allowed(name, false) && !slices.Contains(scope.ReadableFields, name) {
 				scope.ReadableFields = append(scope.ReadableFields, name)
 			}
 		}
 		slices.Sort(scope.ReadableFields)
+		slices.Sort(scope.WritableFields)
 		result = append(result, scope)
 	}
 	return result

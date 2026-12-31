@@ -1,6 +1,10 @@
 Name: device
 Mode: dev
 ListenOn: 127.0.0.1:18102
+Identity:
+  Endpoints: [127.0.0.1:18101]
+  NonBlock: true
+  Timeout: 600
 Middlewares:
   StatConf:
     IgnoreContentMethods:
@@ -20,6 +24,74 @@ Middlewares:
       - /device.Device/CreateHardware
       - /device.Device/UpdateHardware
       - /device.Device/SetHardwareStatus
+      - /device.Device/GetFleetDevice
+      - /device.Device/CreateFleetDevice
+      - /device.Device/UpdateFleetDevice
+      - /device.Device/PreviewFleetModel
+      - /device.Device/GetFleetCode
+      - /device.Device/ScanFleetCode
+      - /device.Device/ImportFleetDevices
+      - /device.Device/SearchFleetDevices
+      - /device.Device/ExportFleetDevices
+      - /device.Device/ListFleetCapabilities
+      - /device.Device/CreateFleetCapability
+      - /device.Device/UpdateFleetCapability
+      - /device.Device/GetFleetDefaults
+      - /device.Device/PreviewFleetDefault
+      - /device.Device/SetFleetDefault
+      - /device.Device/GetFleetCapabilities
+      - /device.Device/SetFleetOverride
+      - /device.Device/RemoveFleetOverride
+      - /device.Device/ListFleetGroups
+      - /device.Device/CreateFleetGroup
+      - /device.Device/UpdateFleetGroup
+      - /device.Device/GetFleetGroups
+      - /device.Device/SetFleetGroups
+      - /device.Device/ActivateFleetDevice
+      - /device.Device/SetFleetStatus
+      - /device.Device/GetFleetHistory
+      - /device.Device/GetDeviceSnapshot
+      - /device.Device/GetDeviceTimeline
+      - /device.Device/GetDeviceUsage
+      - /device.Device/StartDeviceRun
+      - /device.Device/StopDeviceRun
+      - /device.Device/ApplyDeviceMode
+      - /device.Device/ListDeviceCommands
+      - /device.Device/ListDeviceFaults
+      - /device.Device/GetDeviceFault
+      - /device.Device/ReportDeviceFault
+      - /device.Device/AddDeviceRepair
+      - /device.Device/CloseDeviceFault
+      - /device.Device/RecordDeviceHeartbeat
+      - /device.Device/RecordDeviceState
+      - /device.Device/RecordDeviceConnectivity
+      - /device.Device/RecordCommandReceipt
+      - /device.Device/ExpireDeviceSamples
+      - /device.Device/VerifyFaultImage
+      - /device.Device/ListLocationPolicies
+      - /device.Device/CreateLocationPolicy
+      - /device.Device/UpdateLocationPolicy
+      - /device.Device/GetLocationSetting
+      - /device.Device/SetLocationSetting
+      - /device.Device/RequestLocation
+      - /device.Device/ListLocationTasks
+      - /device.Device/GetLocationCalendar
+      - /device.Device/ListLatestLocations
+      - /device.Device/ListLocationReviews
+      - /device.Device/DecideLocationReview
+      - /device.Device/ListFirmware
+      - /device.Device/CreateFirmware
+      - /device.Device/UpdateFirmware
+      - /device.Device/GetOtaSetting
+      - /device.Device/SetOtaSetting
+      - /device.Device/PreviewOta
+      - /device.Device/ListOtaTasks
+      - /device.Device/GetOtaTask
+      - /device.Device/ReleaseOtaBatch
+      - /device.Device/PauseOtaBatch
+      - /device.Device/ReviewOtaTarget
+      - /device.Device/ClaimOtaTransfer
+      - /device.Device/ReportOtaProgress
 Log:
   Mode: file
   Encoding: json

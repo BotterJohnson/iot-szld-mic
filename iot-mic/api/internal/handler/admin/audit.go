@@ -37,6 +37,9 @@ func Target(ctx context.Context, raw string) {
 	if op != nil && op.ResourceId == nil {
 		if id, err := request.ParseID(raw); err == nil {
 			op.ResourceId = &id
+			if op.ResourceType == "device" {
+				op.DeviceId = &id
+			}
 		}
 	}
 }

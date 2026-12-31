@@ -104,6 +104,8 @@ message Profile {
   // 以下仅供内部审计使用，记录当前操作的有效授权角色和来源组。
   repeated int64 role_ids = 7;
   repeated int64 group_ids = 8;
+  // 只供内部设备业务使用，不进入 HTTP 账号资料或会话缓存。
+  repeated GrantScope action_scopes = 9;
 }
 
 // Menu 描述获准展示的菜单及层级关系。
@@ -640,6 +642,14 @@ message PreviewPermissionReply {
 message GetGrantScopeRequest {
   int64 actor_id = 1;
 }
+// CheckUpgradeGrantRequest 在设备领取已授权批次时复核放行人的当前权限。
+message CheckUpgradeGrantRequest {
+  int64 actor_id = 1;
+  int64 device_id = 2;
+}
+// CheckUpgradeGrantReply 仅返回单机升级权限，不下发其他设备或账号信息。
+message CheckUpgradeGrantReply { bool allowed = 1; }
+
 // GetDeviceReadScopeRequest 只接收已验证的 Web 操作者，设备查询动作由服务端固定。
 message GetDeviceReadScopeRequest {
   int64 actor_id = 1;
@@ -649,6 +659,7 @@ message GrantScope {
   bool all = 1;
   repeated int64 device_ids = 2;
   repeated string readable_fields = 3;
+  repeated string writable_fields = 4;
 }
 // GetGrantScopeReply 空集合表示未获得任何设备访问授权。
 message GetGrantScopeReply {
@@ -813,4 +824,6 @@ service Identity {
   rpc GetGrantScope(GetGrantScopeRequest) returns (GetGrantScopeReply);
   // GetDeviceReadScope 按有效角色返回 device.read 的设备和可读字段，不继承管理权限。
   rpc GetDeviceReadScope(GetDeviceReadScopeRequest) returns (GetGrantScopeReply);
+  // CheckUpgradeGrant 复核批次放行后尚未执行的升级，撤权后禁止领取。
+  rpc CheckUpgradeGrant(CheckUpgradeGrantRequest) returns (CheckUpgradeGrantReply);
 }

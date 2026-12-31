@@ -81,4 +81,14 @@ func TestLocalPermissionPreview(t *testing.T) {
 	if len(check("allowed").ReadableFields) != 1 {
 		t.Fatal("缺少已授权的可读字段")
 	}
+	// 新建或导入设备时没有现有设备编号，但仍需同一角色覆盖全部设备和全部字段。
+	req.DeviceId = nil
+	req.Action = "device.create"
+	insert(`INSERT INTO identity.sys_permission(id,client,code,name,resource,action,enabled) VALUES ($1,'web','device.create','合成动作','device','create',true) ON CONFLICT DO NOTHING`, next())
+	insert(`INSERT INTO identity.sys_role_permission(id,client,role_id,permission_id) SELECT $1,'web',$2,id FROM identity.sys_permission WHERE client='web' AND code='device.create' AND enabled`, next(), role)
+	check("scope_denied")
+	insert(`UPDATE identity.sys_role SET device_scope='all' WHERE id=$1`, role)
+	check("allowed")
+	req.WriteFields = []string{"name", "sn"}
+	check("fields_denied")
 }

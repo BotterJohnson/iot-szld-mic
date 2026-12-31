@@ -2,6 +2,7 @@ package svc
 
 import (
 	"bytes"
+	"crypto/rand"
 	"errors"
 	"io"
 	"net/http"
@@ -28,6 +29,34 @@ func TestAvatarFilerNoS3Credentials(t *testing.T) {
 
 // filerTransport 离线检查 Filer 请求，不启动服务或访问真实存储。
 type filerTransport func(*http.Request) (*http.Response, error)
+
+// TestDeviceFilerBoundary 使用实际生成的随机键核对设备文件与头像两个目录互斥。
+func TestDeviceFilerBoundary(t *testing.T) {
+	calls := 0
+	// 只允许已校验的两个设备文件路径进入离线传输层。
+	transport := filerTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if !strings.HasPrefix(r.URL.Path, "/buckets/test/device-files/") {
+			t.Fatal("目录错误")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("abc"))}, nil
+	})
+	avatar := avatarBucket{client: &http.Client{Transport: transport}, root: "http://test.invalid/buckets/test/"}
+	files := avatar
+	files.deviceFiles = true
+	for _, purpose := range []string{"fault", "firmware"} {
+		key := "device-files/" + purpose + "/71/" + rand.Text()
+		if err := files.Put(t.Context(), key, "application/octet-stream", []byte("abc")); err != nil {
+			t.Fatal("合法设备文件遭拒", err)
+		}
+		if _, err := avatar.Open(t.Context(), key); err == nil {
+			t.Fatal("头像入口读到了设备文件")
+		}
+	}
+	if _, err := files.Open(t.Context(), "avatars/web/71/"+rand.Text()); err == nil || calls != 2 {
+		t.Fatal("两个私有目录未隔离")
+	}
+}
 
 // RoundTrip 将构造好的请求交给测试场景处理。
 func (f filerTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

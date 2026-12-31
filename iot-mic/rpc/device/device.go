@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 
 	"github.com/BotterJohnson/iot-szld-mic/internal/errtrace"
 	"github.com/BotterJohnson/iot-szld-mic/internal/localdev"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/internal/config"
+	"github.com/BotterJohnson/iot-szld-mic/rpc/device/internal/logic"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/internal/server"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/internal/svc"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/pb/pb"
@@ -28,6 +30,11 @@ func main() {
 	localdev.ConfigureRPC(&c.RpcServerConf)
 	ctx := svc.NewServiceContext(c)
 	defer ctx.Close()
+	// 关闭时先通知定位调度退出，未配置渠道或未启用时不发起调用。
+	runner, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go ctx.Locations.Run(runner)
+	go logic.RunSampleCleanup(runner, ctx)
 
 	// 注册设备服务，仅在本地开发和测试模式开放反射。
 	s := errtrace.MustNewServer(c.RpcServerConf, &pb.Device_ServiceDesc, func(grpcServer *grpc.Server) {

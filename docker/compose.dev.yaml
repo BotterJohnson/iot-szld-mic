@@ -61,7 +61,18 @@ services:
   device:
     <<: *backend
     command: ["device"]
-    environment: *database
+    environment:
+      <<: *database
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      IOT_DEVICE_GATEWAY_TOKEN: ${IOT_DEVICE_GATEWAY_TOKEN:-}
+      IOT_DEVICE_COMMAND_URL: ${IOT_DEVICE_COMMAND_URL:-}
+      IOT_HEARTBEAT_SAMPLE_SECONDS: ${IOT_HEARTBEAT_SAMPLE_SECONDS:-300}
+      IOT_HEARTBEAT_RETENTION_DAYS: ${IOT_HEARTBEAT_RETENTION_DAYS:-30}
+      IOT_LOCATION_URL: ${IOT_LOCATION_URL:-}
+      IOT_LOCATION_TOKEN: ${IOT_LOCATION_TOKEN:-}
+      IOT_LOCATION_AUTO: ${IOT_LOCATION_AUTO:-false}
+      IOT_LOCATION_RECONCILE: ${IOT_LOCATION_RECONCILE:-false}
+      IOT_OTA_PROTECTION_SECONDS: ${IOT_OTA_PROTECTION_SECONDS:-600}
     ports:
       - "127.0.0.1:18102:18102"
       - "127.0.0.1:19102:19102"
@@ -79,6 +90,7 @@ services:
     environment:
       <<: *database
       IOT_FILER_URL: ${IOT_FILER_URL:-http://seaweedfs:8888}
+      IOT_DEVICE_GATEWAY_TOKEN: ${IOT_DEVICE_GATEWAY_TOKEN:-}
       S3_BUCKET: ${S3_BUCKET:?缺少对象存储桶名}
     ports:
       - "127.0.0.1:18104:18104"

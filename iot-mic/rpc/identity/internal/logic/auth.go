@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/BotterJohnson/iot-szld-mic/internal/devicepolicy"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/internal/adminpolicy"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/internal/session"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/internal/svc"
@@ -46,12 +47,12 @@ func allowed(p *pb.Profile, action string) bool {
 		return false
 	}
 	switch action {
-	case "account.view", "login_log.view", "device.read", "device_catalog.read", "device_catalog.write":
+	case "account.view", "login_log.view":
 		return true
 	case "login_log.source":
 		return slices.Contains(p.Permissions, "login_log.view")
 	default:
-		return slices.Contains(adminpolicy.Actions(), action)
+		return devicepolicy.Scoped(action) || devicepolicy.System(action) || slices.Contains(adminpolicy.Actions(), action)
 	}
 }
 

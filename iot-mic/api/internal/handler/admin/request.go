@@ -30,12 +30,20 @@ func Delete[Req, Data any](s *svc.ServiceContext, action, resource string, call 
 
 // JSON 仅接收严格 JSON 对象，路径字段用 json:"-" 从正文排除，避免被覆盖。
 func JSON[Req, Data any](s *svc.ServiceContext, action, resource string, call endpoint[Req, Data]) http.HandlerFunc {
-	// 保留网关原有请求上限，更大的集合由业务契约单独约束。
+	var limit int64
+	if s != nil {
+		limit = s.Config.MaxBytes
+	}
+	return JSONLimit(s, action, resource, limit, call)
+}
+
+// JSONLimit 为私有文件等具有独立正文上限的路由保留同样的身份、严格解码和审计流程。
+func JSONLimit[Req, Data any](s *svc.ServiceContext, action, resource string, limit int64, call endpoint[Req, Data]) http.HandlerFunc {
+	if limit <= 0 {
+		limit = 1 << 20
+	}
+	// 不在请求间共享解码目标。
 	decode := func(r *http.Request, req *Req) error {
-		limit := s.Config.MaxBytes
-		if limit <= 0 {
-			limit = 1 << 20
-		}
 		return request.DecodeJSON(r, req, limit)
 	}
 	return bind(s, action, resource, decode, call)

@@ -1,0 +1,597 @@
+// FleetFields 按字段提交档案，空字符串清空非必填项，空型号表示解除绑定。
+type FleetFields {
+    DeviceNo *string `json:"deviceNo,omitempty"`
+    Sn *string `json:"sn,omitempty"`
+    Name *string `json:"name,omitempty"`
+    ModelId *string `json:"modelId,omitempty"`
+    ClientType *string `json:"clientType,omitempty"`
+    LanguageCode *string `json:"languageCode,omitempty"`
+    BluetoothMac *string `json:"bluetoothMac,omitempty"`
+    SensorMac *string `json:"sensorMac,omitempty"`
+    Iccid *string `json:"iccid,omitempty"`
+}
+
+// FleetDevice 返回当前角色可见的档案，字段无权或未填写时省略。
+type FleetDevice {
+    Id string `json:"id"`
+    DeviceNo *string `json:"deviceNo,omitempty"`
+    Sn *string `json:"sn,omitempty"`
+    Name *string `json:"name,omitempty"`
+    ModelId *string `json:"modelId,omitempty"`
+    ClientType *string `json:"clientType,omitempty"`
+    LanguageCode *string `json:"languageCode,omitempty"`
+    BluetoothMac *string `json:"bluetoothMac,omitempty"`
+    SensorMac *string `json:"sensorMac,omitempty"`
+    Iccid *string `json:"iccid,omitempty"`
+    Status *string `json:"status,omitempty"`
+}
+
+// FleetDelta 预览归类前后每项能力与单机例外的实际值。
+type FleetDelta {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Before bool `json:"before"`
+    After bool `json:"after"`
+    Override *bool `json:"override,omitempty"`
+}
+
+// FleetPreview 返回可用于一次确认的档案和能力配置快照摘要。
+type FleetPreview {
+    Confirmation string `json:"confirmation"`
+    Items []FleetDelta `json:"items"`
+}
+
+// FleetResult 返回成功写入的业务主键。
+type FleetResult {
+    Id string `json:"id"`
+}
+
+// FleetImportRow 返回导入行号、成功主键或稳定失败代码。
+type FleetImportRow {
+    Row int32 `json:"row"`
+    Id *string `json:"id,omitempty"`
+    Error *string `json:"error,omitempty"`
+}
+
+// FleetImportData 按输入顺序保留导入成功和失败行。
+type FleetImportData {
+    Rows []FleetImportRow `json:"rows"`
+}
+
+// FleetPage 返回授权过滤后的总数与档案列表。
+type FleetPage {
+    Total int64 `json:"total"`
+    Items []FleetDevice `json:"items"`
+}
+
+// FleetCode 仅按可见标识生成扫码载荷和 PNG。
+type FleetCode {
+    Payload string `json:"payload"`
+    PngBase64 string `json:"pngBase64"`
+}
+
+// FleetExportData 返回授权档案导出总数和当前页的 CSV 文本。
+type FleetExportData {
+    Total int64 `json:"total"`
+    Csv string `json:"csv"`
+}
+
+// FleetCapability 展示能力总开关、型号默认值、单机覆盖和最终效果。
+type FleetCapability {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled bool `json:"enabled"`
+    ModelDefault bool `json:"modelDefault"`
+    Override *bool `json:"override,omitempty"`
+    Reason *string `json:"reason,omitempty"`
+    Effective bool `json:"effective"`
+}
+
+// FleetCapabilities 列出能力字典或型号及单机的实际配置。
+type FleetCapabilities {
+    Items []FleetCapability `json:"items"`
+}
+
+// FleetImpact 统计型号默认值变更对未被覆盖设备的实际影响。
+type FleetImpact {
+    Affected int64 `json:"affected"`
+    Confirmation string `json:"confirmation"`
+}
+
+// FleetGroup 返回分组的直接父级及本身状态。
+type FleetGroup {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    ParentId *string `json:"parentId,omitempty"`
+    Enabled bool `json:"enabled"`
+}
+
+// FleetGroups 列出设备分组或设备的直接所属组。
+type FleetGroups {
+    Items []FleetGroup `json:"items"`
+}
+
+// FleetEvent 记录创建、首次激活、禁用和恢复的来源与原因。
+type FleetEvent {
+    EventId string `json:"eventId"`
+    FromStatus *string `json:"fromStatus,omitempty"`
+    ToStatus string `json:"toStatus"`
+    OperatorId *string `json:"operatorId,omitempty"`
+    Reason string `json:"reason"`
+    OccurredAt int64 `json:"occurredAt"`
+}
+
+// FleetEvents 按时间倒序分页展示设备生命周期记录。
+type FleetEvents {
+    Total int64 `json:"total"`
+    Items []FleetEvent `json:"items"`
+}
+
+// FleetTargetRequest 指定设备、型号或目录主键。
+type FleetTargetRequest {
+    Id string `path:"id"`
+}
+
+// FleetCreateRequest 按提交字段建档并生成初始事件。
+type FleetCreateRequest {
+    Fields FleetFields `json:"fields"`
+}
+
+// FleetUpdateRequest 修改一台设备的指定字段，涉及型号变更时须传预览确认值。
+type FleetUpdateRequest {
+    Id string `path:"id" json:"-"`
+    Fields FleetFields `json:"fields"`
+    Confirmation *string `json:"confirmation,omitempty"`
+}
+
+// FleetPreviewRequest 预览切换到目标型号或解除绑定的效果。
+type FleetPreviewRequest {
+    Id string `path:"id" json:"-"`
+    ModelId *string `json:"modelId"`
+}
+
+// FleetCodeRequest 选择二维码使用的可见标识 sn 或 device_no。
+type FleetCodeRequest {
+    Id string `path:"id"`
+    Field string `form:"field"`
+}
+
+// FleetScanRequest 按二维码文本精确查找可见设备。
+type FleetScanRequest {
+    Payload string `json:"payload"`
+}
+
+// FleetImportRequest 一次导入最多 200 行，按行隔离业务错误，成功行统一提交。
+type FleetImportRequest {
+    Rows []FleetFields `json:"rows"`
+}
+
+// FleetSearchRequest 按可读编号、状态、型号和分组筛选，可显式包含下级。
+type FleetSearchRequest {
+    Keyword *string `json:"keyword,omitempty"`
+    Status *string `json:"status,omitempty"`
+    ModelId *string `json:"modelId,omitempty"`
+    GroupIds []string `json:"groupIds,omitempty"`
+    IncludeChildren *bool `json:"includeChildren,omitempty"`
+    Page *int32 `json:"page,omitempty"`
+    PageSize *int32 `json:"pageSize,omitempty"`
+}
+
+// FleetCapabilityCreateRequest 登记新的全局能力字典。
+type FleetCapabilityCreateRequest {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+}
+
+// FleetCapabilityUpdateRequest 更新能力名称和总开关。
+type FleetCapabilityUpdateRequest {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+}
+
+// FleetDefaultRequest 预览型号默认开关变更。
+type FleetDefaultRequest {
+    Id string `path:"id" json:"-"`
+    CapabilityId string `json:"capabilityId"`
+    Enabled *bool `json:"enabled"`
+}
+
+// FleetConfirmDefaultRequest 确认并保存型号默认开关变更。
+type FleetConfirmDefaultRequest {
+    Id string `path:"id" json:"-"`
+    CapabilityId string `json:"capabilityId"`
+    Enabled *bool `json:"enabled"`
+    Confirmation string `json:"confirmation"`
+}
+
+// FleetOverrideRequest 按设备覆盖能力，必须注明依据。
+type FleetOverrideRequest {
+    Id string `path:"id" json:"-"`
+    CapabilityId string `json:"capabilityId"`
+    Enabled *bool `json:"enabled"`
+    Reason string `json:"reason"`
+}
+
+// FleetResetRequest 移除指定单机例外，恢复当前型号默认值。
+type FleetResetRequest {
+    Id string `path:"id"`
+    CapabilityId string `form:"capabilityId"`
+}
+
+// FleetGroupCreateRequest 新增分组，根组的 parentId 传空字符串。
+type FleetGroupCreateRequest {
+    ParentId *string `json:"parentId"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+}
+
+// FleetGroupUpdateRequest 变更直接父组、名称和启用状态。
+type FleetGroupUpdateRequest {
+    Id string `path:"id" json:"-"`
+    ParentId *string `json:"parentId"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+}
+
+// FleetMembersRequest 替换设备直接所属组，空数组表示移出全部组。
+type FleetMembersRequest {
+    Id string `path:"id" json:"-"`
+    GroupIds []string `json:"groupIds"`
+}
+
+// FleetActivateRequest 使用唯一事件号首次激活设备。
+type FleetActivateRequest {
+    Id string `path:"id" json:"-"`
+    EventId string `json:"eventId"`
+    Reason string `json:"reason"`
+}
+
+// FleetStatusRequest 禁用或恢复设备，事件号用于核对重复请求。
+type FleetStatusRequest {
+    Id string `path:"id" json:"-"`
+    EventId string `json:"eventId"`
+    Enabled *bool `json:"enabled"`
+    Reason string `json:"reason"`
+}
+
+// FleetHistoryRequest 分页查询生命周期记录。
+type FleetHistoryRequest {
+    Id string `path:"id"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// FleetDeviceResponse 返回当前角色可见的档案，字段无权或未填写时省略。
+type FleetDeviceResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetDevice `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetResultResponse 返回成功写入的业务主键。
+type FleetResultResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetResult `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetPreviewResponse 返回可用于一次确认的档案和能力配置快照摘要。
+type FleetPreviewResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetPreview `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetCodeResponse 仅按可见标识生成扫码载荷和 PNG。
+type FleetCodeResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetCode `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetImportDataResponse 按输入顺序保留导入成功和失败行。
+type FleetImportDataResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetImportData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetPageResponse 返回授权过滤后的总数与档案列表。
+type FleetPageResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetPage `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetExportDataResponse 返回授权档案导出总数和当前页的 CSV 文本。
+type FleetExportDataResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetExportData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetCapabilitiesResponse 列出能力字典或型号及单机的实际配置。
+type FleetCapabilitiesResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetCapabilities `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetImpactResponse 统计型号默认值变更对未被覆盖设备的实际影响。
+type FleetImpactResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetImpact `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetGroupsResponse 列出设备分组或设备的直接所属组。
+type FleetGroupsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetGroups `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FleetEventsResponse 按时间倒序分页展示设备生命周期记录。
+type FleetEventsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FleetEvents `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: fleet
+    authType: Bearer
+    tags: "设备档案与配置"
+)
+service gateway-api {
+    @doc (
+        summary: "读取有权查看的设备档案"
+        description: "需要 device.read。指定设备、型号或目录主键。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetFleetDevice
+    get /api/v1/fleet/devices/:id (FleetTargetRequest) returns (FleetDeviceResponse)
+
+    @doc (
+        summary: "新建设备档案"
+        description: "需要 device.create。按提交字段建档并生成初始事件。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateFleetDevice
+    post /api/v1/fleet/devices (FleetCreateRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "修改设备档案"
+        description: "需要 device.update。修改一台设备的指定字段，涉及型号变更时须传预览确认值。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateFleetDevice
+    put /api/v1/fleet/devices/:id (FleetUpdateRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "预览改型号后的能力"
+        description: "需要 device.update。预览切换到目标型号或解除绑定的效果。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler PreviewFleetModel
+    post /api/v1/fleet/devices/:id/model-preview (FleetPreviewRequest) returns (FleetPreviewResponse)
+
+    @doc (
+        summary: "生成设备二维码"
+        description: "需要 device.read。选择二维码使用的可见标识 sn 或 device_no。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetFleetCode
+    get /api/v1/fleet/devices/:id/qr (FleetCodeRequest) returns (FleetCodeResponse)
+
+    @doc (
+        summary: "扫码回查原档案"
+        description: "需要 device.read。按二维码文本精确查找可见设备。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ScanFleetCode
+    post /api/v1/fleet/scan (FleetScanRequest) returns (FleetDeviceResponse)
+
+    @doc (
+        summary: "逐行导入设备并生成建档事件"
+        description: "需要 device.import。一次导入最多 200 行，按行隔离业务错误，成功行统一提交。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ImportFleetDevices
+    post /api/v1/fleet/import (FleetImportRequest) returns (FleetImportDataResponse)
+
+    @doc (
+        summary: "组合筛选有权查看的设备"
+        description: "需要 device.read。按可读编号、状态、型号和分组筛选，可显式包含下级。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SearchFleetDevices
+    post /api/v1/fleet/search (FleetSearchRequest) returns (FleetPageResponse)
+
+    @doc (
+        summary: "按范围和字段导出档案"
+        description: "需要 device.export。按可读编号、状态、型号和分组筛选，可显式包含下级。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ExportFleetDevices
+    post /api/v1/fleet/export (FleetSearchRequest) returns (FleetExportDataResponse)
+
+    @doc (
+        summary: "查询全局能力字典"
+        description: "需要 device_catalog.read。无需附加查询参数的目录请求。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListFleetCapabilities
+    get /api/v1/fleet/capabilities returns (FleetCapabilitiesResponse)
+
+    @doc (
+        summary: "新增能力"
+        description: "需要 device_catalog.write。登记新的全局能力字典。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateFleetCapability
+    post /api/v1/fleet/capabilities (FleetCapabilityCreateRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "维护能力总开关"
+        description: "需要 device_catalog.write。更新能力名称和总开关。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateFleetCapability
+    put /api/v1/fleet/capabilities/:id (FleetCapabilityUpdateRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "查询型号能力默认配置"
+        description: "需要 device_catalog.read。指定设备、型号或目录主键。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetFleetDefaults
+    get /api/v1/fleet/models/:id/capabilities (FleetTargetRequest) returns (FleetCapabilitiesResponse)
+
+    @doc (
+        summary: "预览型号能力变更影响"
+        description: "需要 device_catalog.write。预览型号默认开关变更。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler PreviewFleetDefault
+    post /api/v1/fleet/models/:id/capability-preview (FleetDefaultRequest) returns (FleetImpactResponse)
+
+    @doc (
+        summary: "确认型号能力默认设置"
+        description: "需要 device_catalog.write。确认并保存型号默认开关变更。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetFleetDefault
+    put /api/v1/fleet/models/:id/capabilities (FleetConfirmDefaultRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "查看单机能力"
+        description: "需要 device.read。指定设备、型号或目录主键。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetFleetCapabilities
+    get /api/v1/fleet/devices/:id/capabilities (FleetTargetRequest) returns (FleetCapabilitiesResponse)
+
+    @doc (
+        summary: "设置单机例外"
+        description: "需要 device.capability。按设备覆盖能力，必须注明依据。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetFleetOverride
+    put /api/v1/fleet/devices/:id/overrides (FleetOverrideRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "恢复当前型号默认值"
+        description: "需要 device.capability。移除指定单机例外，恢复当前型号默认值。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler RemoveFleetOverride
+    delete /api/v1/fleet/devices/:id/overrides (FleetResetRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "读取设备分组树"
+        description: "需要 device_catalog.read。无需附加查询参数的目录请求。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListFleetGroups
+    get /api/v1/fleet/groups returns (FleetGroupsResponse)
+
+    @doc (
+        summary: "创建设备组"
+        description: "需要 device_catalog.write。新增分组，根组的 parentId 传空字符串。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateFleetGroup
+    post /api/v1/fleet/groups (FleetGroupCreateRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "修改设备组或移动父级"
+        description: "需要 device_catalog.write。变更直接父组、名称和启用状态。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateFleetGroup
+    put /api/v1/fleet/groups/:id (FleetGroupUpdateRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "查看设备的直接所属组"
+        description: "需要 device.read。指定设备、型号或目录主键。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetFleetGroups
+    get /api/v1/fleet/devices/:id/groups (FleetTargetRequest) returns (FleetGroupsResponse)
+
+    @doc (
+        summary: "修改设备分组关系"
+        description: "需要 device.members。替换设备直接所属组，空数组表示移出全部组。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetFleetGroups
+    put /api/v1/fleet/devices/:id/groups (FleetMembersRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "首次激活设备"
+        description: "需要 device.activate。使用唯一事件号首次激活设备。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ActivateFleetDevice
+    post /api/v1/fleet/devices/:id/activation (FleetActivateRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "禁用或恢复设备"
+        description: "需要 device.status。禁用或恢复设备，事件号用于核对重复请求。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetFleetStatus
+    put /api/v1/fleet/devices/:id/status (FleetStatusRequest) returns (FleetResultResponse)
+
+    @doc (
+        summary: "查询设备生命周期记录"
+        description: "需要 device.read。分页查询生命周期记录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetFleetHistory
+    get /api/v1/fleet/devices/:id/history (FleetHistoryRequest) returns (FleetEventsResponse)
+}

@@ -105,7 +105,22 @@ func TestLocalAdminAuthority(t *testing.T) {
 		!slices.Equal(scope[0].ReadableFields, []string{"firmware_version"}) {
 		t.Fatal("组角色的设备清单与旧版固件字段授权未生效")
 	}
+	// 批次放行后，身份服务必须按目标的实时角色范围校验，组撤权后下一次禁止领取。
+	insert(`INSERT INTO identity.sys_permission(id,client,code,name,resource,action,enabled) VALUES ($1,'web','firmware.upgrade','合成升级','firmware','upgrade',true) ON CONFLICT DO NOTHING`, newID())
+	insert(`INSERT INTO identity.sys_role_permission(id,client,role_id,permission_id) SELECT $1,'web',$2,id FROM identity.sys_permission WHERE client='web' AND code='firmware.upgrade' AND enabled`, newID(), role)
+	allowed, err := upgradeGrant(ctx, tx, actor, deviceID)
+	if err != nil || !allowed {
+		t.Fatal("放行人缺少组授权")
+	}
+	allowed, err = upgradeGrant(ctx, tx, actor, deviceID-1)
+	if err != nil || allowed {
+		t.Fatal("升级授权不能扩展至其他设备")
+	}
 	insert("UPDATE identity.sys_group SET enabled=false WHERE id=$1", group)
+	allowed, err = upgradeGrant(ctx, tx, actor, deviceID)
+	if err != nil || allowed {
+		t.Fatal("组撤权后不能领取升级")
+	}
 	grants, err = actorGrants(ctx, tx, actor)
 	if err != nil || len(grants.scopesFor(action)) != 0 {
 		t.Fatal("组停用后仍有设备读取范围")

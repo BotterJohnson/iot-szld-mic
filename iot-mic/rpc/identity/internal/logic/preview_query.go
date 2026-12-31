@@ -29,7 +29,7 @@ WITH target AS MATERIALIZED (
                          JOIN identity.sys_permission v ON (v.client,v.id)=(vp.client,vp.permission_id)
                          WHERE vp.client=$1 AND vp.role_id=e.role_id AND v.enabled AND v.code='login_log.view'
                      ))) AS action_ok,
-           ($4::bigint IS NULL OR e.device_scope='all' OR
+           (($4::bigint IS NULL AND $3 NOT IN ('device.create','device.import')) OR e.device_scope='all' OR
               (e.device_scope='selected' AND EXISTS (
                    SELECT 1 FROM identity.sys_role_device d
                    WHERE d.client=$1 AND d.role_id=e.role_id AND d.device_id=$4
@@ -50,7 +50,7 @@ WITH target AS MATERIALIZED (
     UNION ALL
     SELECT f.role_id,'field',NULL,'',f.field_code,f.access_level
     FROM identity.sys_role_field f JOIN roles r ON r.role_id=f.role_id
-    WHERE f.client=$1 AND $4::bigint IS NOT NULL
+    WHERE f.client=$1 AND ($4::bigint IS NOT NULL OR $3 IN ('device.create','device.import'))
 )
 SELECT t.enabled,t.verified,t.active,t.device_allowed,
        r.role_id,coalesce(r.code,''),coalesce(r.device_scope,''),

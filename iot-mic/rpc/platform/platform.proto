@@ -120,8 +120,49 @@ message AvatarContent {
   string media_type = 2;
 }
 
-// Platform 处理审计、登录记录及头像存储。
+// StoreDeviceFileRequest 接收网关已鉴权的故障图片或升级文件。
+message StoreDeviceFileRequest {
+  int64 actor_id = 1;
+  string purpose = 2;
+  string name = 3;
+  bytes content = 4;
+  string sha256 = 5;
+}
+// StoredDeviceFile 返回核验成功的私有文件主键及完整性信息。
+message StoredDeviceFile {
+  int64 id = 1;
+  string sha256 = 2;
+  int64 size = 3;
+  string mime = 4;
+}
+// ReadFaultImageRequest 仅接收已通过故障归属校验的私有文件主键。
+message ReadFaultImageRequest { int64 file_id = 1; }
+// FaultImageContent 返回已复核摘要的图片及媒体类型。
+message FaultImageContent {
+  bytes content = 1;
+  string mime = 2;
+}
+
+// OtaFileRequest 只允许可信通信网关读取正在传输的任务绑定文件。
+message OtaFileRequest {
+  int64 device_id = 1;
+  int64 target_id = 2;
+  int64 file_id = 3;
+}
+// OtaFileContent 包含已复核摘要的私有固件内容。
+message OtaFileContent {
+  bytes content = 1;
+  string sha256 = 2;
+}
+
+// Platform 处理审计、登录记录及私有文件存储。
 service Platform {
+  // ReadOtaFile 已领取设备和目标必须同时匹配，由内网设备通信网关取件。
+  rpc ReadOtaFile(OtaFileRequest) returns (OtaFileContent);
+  // StoreDeviceFile 校验并登记设备业务私有文件。
+  rpc StoreDeviceFile(StoreDeviceFileRequest) returns (StoredDeviceFile);
+  // ReadFaultImage 读取受控的故障图片，禁止通过此入口读取固件。
+  rpc ReadFaultImage(ReadFaultImageRequest) returns (FaultImageContent);
   // StoreAvatar 校验并保存头像。
   rpc StoreAvatar(StoreAvatarRequest) returns (StoredAvatar);
   // ReadAvatar 按账号范围读取已绑定的头像。

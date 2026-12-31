@@ -1,0 +1,356 @@
+// LocationPage 查询分页。
+type LocationPage {
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// LocationNewPolicy 新建策略。
+type LocationNewPolicy {
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+    QueryMode string `json:"queryMode"`
+    IntervalDays int32 `json:"intervalDays"`
+    MaxIntervalDays int32 `json:"maxIntervalDays"`
+    MonthlyLimit *int32 `json:"monthlyLimit"`
+}
+
+// LocationEditPolicy 更新全局策略。
+type LocationEditPolicy {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+    QueryMode string `json:"queryMode"`
+    IntervalDays int32 `json:"intervalDays"`
+    MaxIntervalDays int32 `json:"maxIntervalDays"`
+    MonthlyLimit *int32 `json:"monthlyLimit"`
+}
+
+// LocationDevice 按设备查询。
+type LocationDevice {
+    Id string `path:"id" json:"-"`
+}
+
+// LocationSet 配置单机策略和下次执行时间。
+type LocationSet {
+    Id string `path:"id" json:"-"`
+    PolicyId string `json:"policyId"`
+    Enabled *bool `json:"enabled"`
+    NextAt *int64 `json:"nextAt,omitempty"`
+}
+
+// LocationManual 为设备发起手动定位。
+type LocationManual {
+    Id string `path:"id" json:"-"`
+    RequestId string `json:"requestId"`
+}
+
+// LocationTaskQuery 按设备查询任务进度。
+type LocationTaskQuery {
+    Id string `path:"id" json:"-"`
+    RequestId string `form:"requestId,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// LocationMapQuery 分页查询可见设备最新定位。
+type LocationMapQuery {
+    DeviceId string `form:"deviceId,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// LocationReviewQuery 查询位置变化复核记录。
+type LocationReviewQuery {
+    DeviceId string `form:"deviceId,optional"`
+    Status string `form:"status,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// LocationDecision 提交位置变化人工结论。
+type LocationDecision {
+    Id string `path:"id" json:"-"`
+    Status string `json:"status"`
+    Note string `json:"note"`
+}
+
+// LocationPolicy 定位策略及北京时间当月已发起调用数。
+type LocationPolicy {
+    Id string `json:"id"`
+    Name string `json:"name"`
+    Enabled bool `json:"enabled"`
+    QueryMode string `json:"queryMode"`
+    IntervalDays int32 `json:"intervalDays"`
+    MaxIntervalDays int32 `json:"maxIntervalDays"`
+    MonthlyLimit int32 `json:"monthlyLimit"`
+    MonthlyUsed int64 `json:"monthlyUsed"`
+}
+
+// LocationPolicies 策略分页。
+type LocationPolicies {
+    Total int64 `json:"total"`
+    Items []LocationPolicy `json:"items"`
+}
+
+// LocationPoliciesResponse 返回策略分页。
+type LocationPoliciesResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationPolicies `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LocationSaved 操作目标主键。
+type LocationSaved {
+    Id string `json:"id"`
+}
+
+// LocationSavedResponse 返回操作目标主键。
+type LocationSavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationSaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LocationSetting 单机策略与开关，未配置时无策略主键。
+type LocationSetting {
+    DeviceId string `json:"deviceId"`
+    PolicyId *string `json:"policyId,omitempty"`
+    Enabled bool `json:"enabled"`
+    PolicyEnabled bool `json:"policyEnabled"`
+    NextAt *int64 `json:"nextAt,omitempty"`
+}
+
+// LocationSettingResponse 返回单机策略与开关，未配置时无策略主键。
+type LocationSettingResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationSetting `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LocationTask 手动或自动任务的进度、失败原因及时间。
+type LocationTask {
+    Id string `json:"id"`
+    DeviceId string `json:"deviceId"`
+    RequestId string `json:"requestId"`
+    Source string `json:"source"`
+    PolicyId *string `json:"policyId,omitempty"`
+    ScheduledAt int64 `json:"scheduledAt"`
+    StartedAt *int64 `json:"startedAt,omitempty"`
+    FinishedAt *int64 `json:"finishedAt,omitempty"`
+    Status string `json:"status"`
+    Reason string `json:"reason"`
+}
+
+// LocationTaskResponse 返回手动或自动任务的进度、失败原因及时间。
+type LocationTaskResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationTask `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LocationTasks 任务分页。
+type LocationTasks {
+    Total int64 `json:"total"`
+    Items []LocationTask `json:"items"`
+}
+
+// LocationTasksResponse 返回任务分页。
+type LocationTasksResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationTasks `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LocationDay 北京时间自然日实际成功数、失败数、待确认数与计划数。
+type LocationDay {
+    Date string `json:"date"`
+    Success int64 `json:"success"`
+    Failed int64 `json:"failed"`
+    Pending int64 `json:"pending"`
+    Planned int64 `json:"planned"`
+}
+
+// LocationCalendar 今天前四十五天到后四十四天。
+type LocationCalendar {
+    Today string `json:"today"`
+    Days []LocationDay `json:"days"`
+}
+
+// LocationCalendarResponse 返回今天前四十五天到后四十四天。
+type LocationCalendarResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationCalendar `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LocationPoint 实际定位的坐标、精度和时间。
+type LocationPoint {
+    Id string `json:"id"`
+    Longitude float64 `json:"longitude"`
+    Latitude float64 `json:"latitude"`
+    CoordinateSystem string `json:"coordinateSystem"`
+    AccuracyM float64 `json:"accuracyM"`
+    LocatedAt int64 `json:"locatedAt"`
+    Province string `json:"province"`
+    City string `json:"city"`
+    District string `json:"district"`
+    Address string `json:"address"`
+}
+
+// LocationLatest 单机最新定位，未定位时不返回定位点。
+type LocationLatest {
+    DeviceId string `json:"deviceId"`
+    Point *LocationPoint `json:"point,omitempty"`
+}
+
+// LocationMap 按设备分页的定位结果。
+type LocationMap {
+    Total int64 `json:"total"`
+    Items []LocationLatest `json:"items"`
+}
+
+// LocationMapResponse 返回按设备分页的定位结果。
+type LocationMapResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationMap `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LocationReview 两次定位的距离、精度与人工复核结论。
+type LocationReview {
+    Id string `json:"id"`
+    DeviceId string `json:"deviceId"`
+    Previous LocationPoint `json:"previous"`
+    Current LocationPoint `json:"current"`
+    DistanceM float64 `json:"distanceM"`
+    Status string `json:"status"`
+    ReviewedAt *int64 `json:"reviewedAt,omitempty"`
+    Note string `json:"note"`
+}
+
+// LocationReviews 位置复核分页。
+type LocationReviews {
+    Total int64 `json:"total"`
+    Items []LocationReview `json:"items"`
+}
+
+// LocationReviewsResponse 返回位置复核分页。
+type LocationReviewsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LocationReviews `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: devicelocation
+    authType: Bearer
+    tags: "设备定位"
+)
+service gateway-api {
+    @doc (
+        summary: "分页查询定位策略与当月用量"
+        description: "需要 location_policy.read。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListLocationPolicies
+    get /api/v1/device-location/policies (LocationPage) returns (LocationPoliciesResponse)
+
+    @doc (
+        summary: "新建定位策略"
+        description: "需要 location_policy.write。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateLocationPolicy
+    post /api/v1/device-location/policies (LocationNewPolicy) returns (LocationSavedResponse)
+
+    @doc (
+        summary: "更新策略、总开关与月预算"
+        description: "需要 location_policy.write。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateLocationPolicy
+    put /api/v1/device-location/policies/:id (LocationEditPolicy) returns (LocationSavedResponse)
+
+    @doc (
+        summary: "查询设备定位设置"
+        description: "需要 location.read。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetLocationSetting
+    get /api/v1/device-location/devices/:id/setting (LocationDevice) returns (LocationSettingResponse)
+
+    @doc (
+        summary: "设置单机自动定位"
+        description: "需要 location.configure。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetLocationSetting
+    put /api/v1/device-location/devices/:id/setting (LocationSet) returns (LocationSavedResponse)
+
+    @doc (
+        summary: "按请求号发起手动定位"
+        description: "需要 location.request。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler RequestLocation
+    post /api/v1/device-location/devices/:id/tasks (LocationManual) returns (LocationTaskResponse)
+
+    @doc (
+        summary: "查询设备定位任务"
+        description: "需要 location.read。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListLocationTasks
+    get /api/v1/device-location/devices/:id/tasks (LocationTaskQuery) returns (LocationTasksResponse)
+
+    @doc (
+        summary: "查询九十天定位日历"
+        description: "需要 location.read。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetLocationCalendar
+    get /api/v1/device-location/devices/:id/calendar (LocationDevice) returns (LocationCalendarResponse)
+
+    @doc (
+        summary: "分页查询设备最新位置"
+        description: "需要 location.read。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListLatestLocations
+    get /api/v1/device-location/latest (LocationMapQuery) returns (LocationMapResponse)
+
+    @doc (
+        summary: "查询疑似位置变化"
+        description: "需要 location.read。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListLocationReviews
+    get /api/v1/device-location/reviews (LocationReviewQuery) returns (LocationReviewsResponse)
+
+    @doc (
+        summary: "确认迁移或位置未变"
+        description: "需要 location.review。时间均为 Unix 秒，主键按十进制字符串传递。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler DecideLocationReview
+    put /api/v1/device-location/reviews/:id (LocationDecision) returns (LocationSavedResponse)
+}

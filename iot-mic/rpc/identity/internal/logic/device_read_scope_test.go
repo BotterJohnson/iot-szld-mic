@@ -15,7 +15,7 @@ import (
 // TestDeviceReadAction 只允许显式授予的设备查询动作，不改变完整管理员的判定。
 func TestDeviceReadAction(t *testing.T) {
 	p := &pb.Profile{Roles: []string{"reader"}, Permissions: []string{"device.read", "device.update"}}
-	if !allowed(p, "device.read") || allowed(p, "device.update") {
+	if !allowed(p, "device.read") || !allowed(p, "device.update") || allowed(p, "device.unregistered") {
 		t.Fatal("设备动作白名单不符合已接入范围")
 	}
 	p.Permissions = adminpolicy.Actions()

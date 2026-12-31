@@ -1,0 +1,355 @@
+// OpsDeviceRequest 按设备主键查询快照。
+type OpsDeviceRequest {
+    Id string `path:"id"`
+}
+
+// OpsWindowRequest 按 Unix 毫秒查询闭开时间窗内的采样和区间，最长 31 天。
+type OpsWindowRequest {
+    Id string `path:"id"`
+    FromMs int64 `form:"fromMs"`
+    ToMs int64 `form:"toMs"`
+}
+
+// OpsListRequest 按设备主键分页查询运维记录。
+type OpsListRequest {
+    Id string `path:"id"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// OpsCommandsRequest 按请求号精确回查，省略则查询全部指令。
+type OpsCommandsRequest {
+    Id string `path:"id"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    RequestId string `form:"requestId,optional"`
+}
+
+// OpsRunRequest 提供启动或停止指令的幂等请求号。
+type OpsRunRequest {
+    Id string `path:"id" json:"-"`
+    RequestId string `json:"requestId"`
+}
+
+// OpsModeRequest 提供模式切换请求号和协议模式值。
+type OpsModeRequest {
+    Id string `path:"id" json:"-"`
+    RequestId string `json:"requestId"`
+    ModeValue *int32 `json:"modeValue"`
+}
+
+// OpsFaultRequest 按设备及故障主键查询维修详情。
+type OpsFaultRequest {
+    Id string `path:"id"`
+    FaultId string `path:"faultId"`
+}
+
+// OpsReportRequest 新增人工故障并关联私有附件编号。
+type OpsReportRequest {
+    Id string `path:"id" json:"-"`
+    Description string `json:"description"`
+    FileIds []string `json:"fileIds,omitempty"`
+}
+
+// OpsRepairRequest 按设备和故障追加维修记录。
+type OpsRepairRequest {
+    Id string `path:"id" json:"-"`
+    FaultId string `path:"faultId" json:"-"`
+    Detail string `json:"detail"`
+}
+
+// OpsCloseRequest 按设备和故障登记最终结果。
+type OpsCloseRequest {
+    Id string `path:"id" json:"-"`
+    FaultId string `path:"faultId" json:"-"`
+    Resolution string `json:"resolution"`
+}
+
+// OpsSnapshot 展示有权读取的设备快照，无记录时 reported 为 false。
+type OpsSnapshot {
+    Reported bool `json:"reported"`
+    Connectivity string `json:"connectivity"`
+    LastHeartbeatAtMs *int64 `json:"lastHeartbeatAtMs,omitempty"`
+    LastReportedAtMs *int64 `json:"lastReportedAtMs,omitempty"`
+    StateEventAtMs *int64 `json:"stateEventAtMs,omitempty"`
+    HardwareCode *string `json:"hardwareCode,omitempty"`
+    FirmwareVersion *string `json:"firmwareVersion,omitempty"`
+    UsageState *string `json:"usageState,omitempty"`
+    RawRunStatus *int32 `json:"rawRunStatus,omitempty"`
+    ModeValue *int32 `json:"modeValue,omitempty"`
+    FrequencyHz *int32 `json:"frequencyHz,omitempty"`
+    ReportedSeconds *int32 `json:"reportedSeconds,omitempty"`
+    Light *int32 `json:"light,omitempty"`
+    Sound *int32 `json:"sound,omitempty"`
+}
+
+// OpsHeartbeat 心跳采样的实际接收时刻和相邻真实心跳间隔。
+type OpsHeartbeat {
+    ReceivedAtMs int64 `json:"receivedAtMs"`
+    GapMs *int64 `json:"gapMs,omitempty"`
+    HardwareCode *string `json:"hardwareCode,omitempty"`
+    FirmwareVersion *string `json:"firmwareVersion,omitempty"`
+}
+
+// OpsPeriod 在线、离线或未知区间与查询窗口的交集。
+type OpsPeriod {
+    State string `json:"state"`
+    FromMs int64 `json:"fromMs"`
+    ToMs int64 `json:"toMs"`
+}
+
+// OpsTimeline 展示查询窗口中的心跳及连续区间。
+type OpsTimeline {
+    Samples []OpsHeartbeat `json:"samples"`
+    Periods []OpsPeriod `json:"periods"`
+}
+
+// OpsSession 展示使用时段和结束证据。
+type OpsSession {
+    Id string `json:"id"`
+    StartedAtMs int64 `json:"startedAtMs"`
+    EndedAtMs *int64 `json:"endedAtMs,omitempty"`
+    Status string `json:"status"`
+    ModeValue *int32 `json:"modeValue,omitempty"`
+    EndReason *string `json:"endReason,omitempty"`
+}
+
+// OpsUsage 单列待核实数量，仅汇总有结束证据的时长。
+type OpsUsage {
+    Total int64 `json:"total"`
+    CompletedMs int64 `json:"completedMs"`
+    Unresolved int64 `json:"unresolved"`
+    Items []OpsSession `json:"items"`
+}
+
+// OpsCommand 标明指令实际发送与应答证据，缺少应答时无 ackAtMs。
+type OpsCommand {
+    Id string `json:"id"`
+    RequestId string `json:"requestId"`
+    Command string `json:"command"`
+    Status string `json:"status"`
+    CreatedAtMs int64 `json:"createdAtMs"`
+    SentAtMs *int64 `json:"sentAtMs,omitempty"`
+    AckAtMs *int64 `json:"ackAtMs,omitempty"`
+    Reason *string `json:"reason,omitempty"`
+}
+
+// OpsCommandList 返回指令总数和当前页。
+type OpsCommandList {
+    Total int64 `json:"total"`
+    Items []OpsCommand `json:"items"`
+}
+
+// OpsFault 展示人工故障、状态和结案证据。
+type OpsFault {
+    Id string `json:"id"`
+    Description string `json:"description"`
+    Status string `json:"status"`
+    CreatedAtMs int64 `json:"createdAtMs"`
+    ClosedAtMs *int64 `json:"closedAtMs,omitempty"`
+    Resolution *string `json:"resolution,omitempty"`
+}
+
+// OpsRepair 展示故障维修过程记录。
+type OpsRepair {
+    Id string `json:"id"`
+    Detail string `json:"detail"`
+    CreatedAtMs int64 `json:"createdAtMs"`
+}
+
+// OpsFaultList 返回人工故障总数和当前页。
+type OpsFaultList {
+    Total int64 `json:"total"`
+    Items []OpsFault `json:"items"`
+}
+
+// OpsFaultDetail 展示单张故障单的私有附件编号和维修历史。
+type OpsFaultDetail {
+    Fault OpsFault `json:"fault"`
+    FileIds []string `json:"fileIds"`
+    Repairs []OpsRepair `json:"repairs"`
+}
+
+// OpsResult 返回本次创建或处理的故障单主键。
+type OpsResult {
+    Id string `json:"id"`
+}
+
+// OpsSnapshotResponse 返回展示有权读取的设备快照，无记录时 reported 为 false。
+type OpsSnapshotResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsSnapshot `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OpsTimelineResponse 返回展示查询窗口中的心跳及连续区间。
+type OpsTimelineResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsTimeline `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OpsUsageResponse 返回单列待核实数量，仅汇总有结束证据的时长。
+type OpsUsageResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsUsage `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OpsCommandResponse 返回标明指令实际发送与应答证据，缺少应答时无 ackAtMs。
+type OpsCommandResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsCommand `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OpsCommandListResponse 返回返回指令总数和当前页。
+type OpsCommandListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsCommandList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OpsFaultListResponse 返回返回人工故障总数和当前页。
+type OpsFaultListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsFaultList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OpsFaultDetailResponse 返回展示单张故障单的私有附件编号和维修历史。
+type OpsFaultDetailResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsFaultDetail `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OpsResultResponse 返回返回本次创建或处理的故障单主键。
+type OpsResultResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OpsResult `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: deviceops
+    authType: Bearer
+    tags: "设备运维"
+)
+service gateway-api {
+    @doc (
+        summary: "读取设备运行快照"
+        description: "需要 device_telemetry.read 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetDeviceSnapshot
+    get /api/v1/devices/:id/snapshot (OpsDeviceRequest) returns (OpsSnapshotResponse)
+
+    @doc (
+        summary: "查询采样心跳和在线区间"
+        description: "需要 device_telemetry.read 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetDeviceTimeline
+    get /api/v1/devices/:id/timeline (OpsWindowRequest) returns (OpsTimelineResponse)
+
+    @doc (
+        summary: "汇总并分页查询使用时段"
+        description: "需要 device_telemetry.read 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetDeviceUsage
+    get /api/v1/devices/:id/usage (OpsListRequest) returns (OpsUsageResponse)
+
+    @doc (
+        summary: "提交启动指令"
+        description: "需要 device_command.send 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler StartDeviceRun
+    post /api/v1/devices/:id/commands/start (OpsRunRequest) returns (OpsCommandResponse)
+
+    @doc (
+        summary: "提交停止指令"
+        description: "需要 device_command.send 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler StopDeviceRun
+    post /api/v1/devices/:id/commands/stop (OpsRunRequest) returns (OpsCommandResponse)
+
+    @doc (
+        summary: "提交模式切换指令"
+        description: "需要 device_command.send 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ApplyDeviceMode
+    post /api/v1/devices/:id/commands/mode (OpsModeRequest) returns (OpsCommandResponse)
+
+    @doc (
+        summary: "按请求号回查或分页查询通信记录"
+        description: "需要 device_command.read 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListDeviceCommands
+    get /api/v1/devices/:id/commands (OpsCommandsRequest) returns (OpsCommandListResponse)
+
+    @doc (
+        summary: "分页查询人工故障反馈"
+        description: "需要 device_fault.read 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListDeviceFaults
+    get /api/v1/devices/:id/faults (OpsListRequest) returns (OpsFaultListResponse)
+
+    @doc (
+        summary: "读取故障详情、附件编号和维修时间线"
+        description: "需要 device_fault.read 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetDeviceFault
+    get /api/v1/devices/:id/faults/:faultId (OpsFaultRequest) returns (OpsFaultDetailResponse)
+
+    @doc (
+        summary: "登记人工故障和已核验的私有图片"
+        description: "需要 device_fault.report 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReportDeviceFault
+    post /api/v1/devices/:id/faults (OpsReportRequest) returns (OpsResultResponse)
+
+    @doc (
+        summary: "追加故障维修记录"
+        description: "需要 device_fault.repair 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler AddDeviceRepair
+    post /api/v1/devices/:id/faults/:faultId/repairs (OpsRepairRequest) returns (OpsResultResponse)
+
+    @doc (
+        summary: "登记最终结果并关闭故障单"
+        description: "需要 device_fault.repair 和对应设备范围。业务时刻和时长按毫秒返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CloseDeviceFault
+    post /api/v1/devices/:id/faults/:faultId/close (OpsCloseRequest) returns (OpsResultResponse)
+}

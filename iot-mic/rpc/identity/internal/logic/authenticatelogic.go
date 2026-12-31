@@ -3,7 +3,9 @@ package logic
 import (
 	"context"
 	"slices"
+	"strings"
 
+	"github.com/BotterJohnson/iot-szld-mic/internal/devicepolicy"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/internal/adminpolicy"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/internal/svc"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/pb/pb"
@@ -43,9 +45,24 @@ func (l *AuthenticateLogic) Authenticate(in *pb.AuthenticateRequest) (*pb.Profil
 	if action != "" && !allowed(p, action) {
 		return nil, status.Error(codes.PermissionDenied, "无访问权限")
 	}
-	// 目录写入同样需要实际角色和组来源，但不纳入完整管理员的必备动作。
-	// 查询期间已经撤权时，拒绝继续分派。
-	if action == "device_catalog.write" || (action != "account.view" && slices.Contains(adminpolicy.Actions(), action)) {
+	// 只向内部调用者返回当前动作的有效范围。撤权后即使会话仍在也拒绝请求。
+	p.ActionScopes = nil
+	if devicepolicy.Scoped(action) {
+		if l.svcCtx.DB == nil {
+			return nil, status.Error(codes.Unavailable, "设备授权不可用")
+		}
+		grants, err := actorGrants(l.ctx, l.svcCtx.DB, id)
+		if err != nil {
+			return nil, adminError(err)
+		}
+		if !grants.has(action) {
+			return nil, status.Error(codes.PermissionDenied, "设备动作未授权")
+		}
+		p.ActionScopes = grants.scopesFor(action)
+	}
+	// 设备操作审计保留本次动作的有效来源，独立于完整管理员的必备动作。
+	deviceWrite := (devicepolicy.System(action) || devicepolicy.Scoped(action)) && !strings.HasSuffix(action, ".read")
+	if deviceWrite || (action != "account.view" && slices.Contains(adminpolicy.Actions(), action)) {
 		if l.svcCtx.DB == nil {
 			return nil, status.Error(codes.Unavailable, "授权来源不可用")
 		}

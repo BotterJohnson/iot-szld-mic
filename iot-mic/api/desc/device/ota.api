@@ -1,0 +1,349 @@
+// OtaPage 查询分页和可选的关键词。
+type OtaPage {
+    Keyword string `form:"keyword,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// OtaFirmware 固件版本及实际适配硬件。
+type OtaFirmware {
+    Id string `json:"id"`
+    HardwareId string `json:"hardwareId"`
+    HardwareCode string `json:"hardwareCode"`
+    Version string `json:"version"`
+    FileId string `json:"fileId"`
+    Sha256 string `json:"sha256"`
+    ReleaseNotes string `json:"releaseNotes"`
+    Enabled bool `json:"enabled"`
+}
+
+// OtaFirmwares 查询固件清单。
+type OtaFirmwares {
+    Total int64 `json:"total"`
+    Items []OtaFirmware `json:"items"`
+}
+
+// OtaNewFirmware 按硬件和文件主键登记固件。
+type OtaNewFirmware {
+    HardwareId string `json:"hardwareId"`
+    Version string `json:"version"`
+    FileId string `json:"fileId"`
+    ReleaseNotes string `json:"releaseNotes"`
+    Enabled *bool `json:"enabled"`
+}
+
+// OtaEditFirmware 更新说明和开关，使用前可换文件。
+type OtaEditFirmware {
+    Id string `path:"id" json:"-"`
+    FileId string `json:"fileId"`
+    ReleaseNotes string `json:"releaseNotes"`
+    Enabled *bool `json:"enabled"`
+}
+
+// OtaDevice 按设备主键查询升级偏好。
+type OtaDevice {
+    Id string `path:"id" json:"-"`
+}
+
+// OtaPreference 返回自动或手动偏好及可选固件。
+type OtaPreference {
+    Mode string `json:"mode"`
+    FirmwareId *string `json:"firmwareId,omitempty"`
+}
+
+// OtaSetPreference 保存单机偏好，自动模式下不指定固件。
+type OtaSetPreference {
+    Id string `path:"id" json:"-"`
+    Mode string `json:"mode"`
+    FirmwareId *string `json:"firmwareId,omitempty"`
+}
+
+// OtaPreview 预览去重后的逐台适配结果并建立待放行批次。
+type OtaPreview {
+    FirmwareId string `json:"firmwareId"`
+    DeviceIds []string `json:"deviceIds"`
+    BatchSize int32 `json:"batchSize"`
+}
+
+// OtaTaskSummary 显示当前可见目标数量和未复核失败数量。
+type OtaTaskSummary {
+    Id string `json:"id"`
+    Version string `json:"version"`
+    Status string `json:"status"`
+    Total int64 `json:"total"`
+    PendingReview int64 `json:"pendingReview"`
+    CreatedAt int64 `json:"createdAt"`
+}
+
+// OtaTasks 分页回查当前可见的任务。
+type OtaTasks {
+    Total int64 `json:"total"`
+    Items []OtaTaskSummary `json:"items"`
+}
+
+// OtaTaskQuery 查看任务及逐台结果，可仅查待复核失败项。
+type OtaTaskQuery {
+    Id string `path:"id" json:"-"`
+    PendingOnly bool `form:"pendingOnly,optional"`
+}
+
+// OtaTargetView 逐台展示传输和后续心跳的独立证据。
+type OtaTargetView {
+    Id string `json:"id"`
+    DeviceId string `json:"deviceId"`
+    BatchId *string `json:"batchId,omitempty"`
+    SequenceNo int32 `json:"sequenceNo"`
+    BatchStatus string `json:"batchStatus"`
+    Status string `json:"status"`
+    Reason string `json:"reason"`
+    Progress int32 `json:"progress"`
+    Confirmation string `json:"confirmation"`
+    TransferredAt *int64 `json:"transferredAt,omitempty"`
+    ProtectedUntil *int64 `json:"protectedUntil,omitempty"`
+    ReportedAt *int64 `json:"reportedAt,omitempty"`
+    ReportedVersion *string `json:"reportedVersion,omitempty"`
+    OriginalVersion *string `json:"originalVersion,omitempty"`
+    ReviewedAt *int64 `json:"reviewedAt,omitempty"`
+}
+
+// OtaTaskView 返回任务版本及获准查看的逐台结果。
+type OtaTaskView {
+    Id string `json:"id"`
+    Version string `json:"version"`
+    Status string `json:"status"`
+    Items []OtaTargetView `json:"items"`
+}
+
+// OtaTargetAction 指定目标或批次主键。
+type OtaTargetAction {
+    Id string `path:"id" json:"-"`
+}
+
+// OtaSaved 返回业务主键。
+type OtaSaved {
+    Id string `json:"id"`
+}
+
+// OtaUpload 上传固件原文及 SHA-256 校验值。
+type OtaUpload {
+    Name string `json:"name"`
+    ContentBase64 string `json:"contentBase64"`
+    Sha256 string `json:"sha256"`
+}
+
+// OtaImageUpload 为设备故障上传一张私有图片。
+type OtaImageUpload {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    ContentBase64 string `json:"contentBase64"`
+}
+
+// OtaStoredFile 返回校验后可绑定的文件元数据。
+type OtaStoredFile {
+    Id string `json:"id"`
+    Sha256 string `json:"sha256"`
+    Size int64 `json:"size"`
+    Mime string `json:"mime"`
+}
+
+// OtaImageQuery 按设备和已绑定的文件主键读取故障图。
+type OtaImageQuery {
+    Id string `path:"id" json:"-"`
+    FileId string `path:"fileId" json:"-"`
+}
+
+// OtaImageData 返回受控图片内容及媒体类型。
+type OtaImageData {
+    ContentBase64 string `json:"contentBase64"`
+    Mime string `json:"mime"`
+}
+
+// OtaFirmwaresResponse 封装查询固件清单的结果。
+type OtaFirmwaresResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OtaFirmwares `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OtaSavedResponse 封装返回业务主键的结果。
+type OtaSavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OtaSaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OtaPreferenceResponse 封装返回自动或手动偏好及可选固件的结果。
+type OtaPreferenceResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OtaPreference `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OtaTaskViewResponse 封装返回任务版本及获准查看的逐台结果的结果。
+type OtaTaskViewResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OtaTaskView `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OtaTasksResponse 封装分页回查当前可见的任务的结果。
+type OtaTasksResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OtaTasks `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OtaStoredFileResponse 封装返回校验后可绑定的文件元数据的结果。
+type OtaStoredFileResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OtaStoredFile `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// OtaImageDataResponse 封装返回受控图片内容及媒体类型的结果。
+type OtaImageDataResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OtaImageData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: deviceota
+    authType: Bearer
+    tags: "设备升级及私有附件"
+    maxBytes: 4194304
+)
+service gateway-api {
+    @doc (
+        summary: "查询固件版本"
+        description: "需要 firmware.read。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListFirmware
+    get /api/v1/ota/firmware (OtaPage) returns (OtaFirmwaresResponse)
+
+    @doc (
+        summary: "登记已验证的固件"
+        description: "需要 firmware.write。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateFirmware
+    post /api/v1/ota/firmware (OtaNewFirmware) returns (OtaSavedResponse)
+
+    @doc (
+        summary: "维护固件及启用状态"
+        description: "需要 firmware.write。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateFirmware
+    put /api/v1/ota/firmware/:id (OtaEditFirmware) returns (OtaSavedResponse)
+
+    @doc (
+        summary: "读取升级偏好"
+        description: "需要 ota.read。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetOtaSetting
+    get /api/v1/ota/settings/:id (OtaDevice) returns (OtaPreferenceResponse)
+
+    @doc (
+        summary: "设置升级偏好"
+        description: "需要 ota.configure。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler SetOtaSetting
+    put /api/v1/ota/settings/:id (OtaSetPreference) returns (OtaSavedResponse)
+
+    @doc (
+        summary: "预览升级目标并保存待放行批次"
+        description: "需要 firmware.upgrade。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler PreviewOta
+    post /api/v1/ota/tasks (OtaPreview) returns (OtaTaskViewResponse)
+
+    @doc (
+        summary: "查询有权查看的升级任务"
+        description: "需要 ota.read。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListOtaTasks
+    get /api/v1/ota/tasks (OtaPage) returns (OtaTasksResponse)
+
+    @doc (
+        summary: "查看传输进度和心跳证据"
+        description: "需要 ota.read。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetOtaTask
+    get /api/v1/ota/tasks/:id (OtaTaskQuery) returns (OtaTaskViewResponse)
+
+    @doc (
+        summary: "放行或继续灰度批次"
+        description: "需要 firmware.upgrade。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ReleaseOtaBatch
+    post /api/v1/ota/batches/:id/release (OtaTargetAction) returns (OtaSavedResponse)
+
+    @doc (
+        summary: "暂停后续领取"
+        description: "需要 firmware.upgrade。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler PauseOtaBatch
+    post /api/v1/ota/batches/:id/pause (OtaTargetAction) returns (OtaSavedResponse)
+
+    @doc (
+        summary: "复核失败或版本不符的目标"
+        description: "需要 ota.review。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ReviewOtaTarget
+    post /api/v1/ota/targets/:id/review (OtaTargetAction) returns (OtaSavedResponse)
+
+    @doc (
+        summary: "上传私有固件文件"
+        description: "需要 firmware.write。原始文件限制 2 MiB，内容使用标准 Base64。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UploadFirmware
+    post /api/v1/ota/files (OtaUpload) returns (OtaStoredFileResponse)
+
+    @doc (
+        summary: "上传私有故障图片"
+        description: "需要 device_fault.report。原始文件限制 2 MiB，内容使用标准 Base64。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UploadFaultImage
+    post /api/v1/devices/:id/fault-images (OtaImageUpload) returns (OtaStoredFileResponse)
+
+    @doc (
+        summary: "查看已绑定的故障图片"
+        description: "需要 device_fault.read。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetFaultImage
+    get /api/v1/devices/:id/fault-images/:fileId (OtaImageQuery) returns (OtaImageDataResponse)
+}

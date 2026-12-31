@@ -22,9 +22,10 @@ type ServiceContext struct {
 	Config  config.Config
 	DB      AuditDB
 	Avatars AvatarBucket
+	Files   AvatarBucket
 }
 
-// NewServiceContext 私有桶配置异常只影响头像，保留审计与探活。
+// NewServiceContext 私有桶配置异常只影响文件功能，保留审计与探活。
 func NewServiceContext(c config.Config) *ServiceContext {
 	db, err := localdev.OpenDB()
 	if err != nil {
@@ -33,6 +34,11 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	sc := &ServiceContext{Config: c, DB: db}
 	sc.Avatars, err = newAvatarBucket()
+	if bucket, ok := sc.Avatars.(*avatarBucket); ok {
+		files := *bucket
+		files.deviceFiles = true
+		sc.Files = &files
+	}
 	if err != nil {
 		logx.Error("平台头像对象存储配置不可用")
 	}

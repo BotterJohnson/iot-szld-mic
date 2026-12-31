@@ -12,6 +12,7 @@ import (
 	"github.com/BotterJohnson/iot-szld-mic/api/internal/status"
 	"github.com/BotterJohnson/iot-szld-mic/api/internal/svc"
 	"github.com/BotterJohnson/iot-szld-mic/api/internal/types"
+	"github.com/BotterJohnson/iot-szld-mic/internal/devicepolicy"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/device"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/identity"
 
@@ -45,21 +46,26 @@ func (l *PreviewPermissionLogic) PreviewPermission(actorID int64, req *types.Pre
 		return out, err
 	}
 	in := &identity.PreviewPermissionRequest{ActorId: actorID, UserId: userID, Client: req.Client, Action: req.Action, WriteFields: req.WriteFields}
-	deviceAction := req.Action == "device.read" || req.Action == "device.update" || req.Action == "firmware.upgrade"
-	if deviceAction != (req.DeviceId != nil) || (req.Action == "device.update") != (len(req.WriteFields) > 0) {
+	creating := req.Action == "device.create" || req.Action == "device.import"
+	existing := devicepolicy.Scoped(req.Action) && !creating
+	if existing != (req.DeviceId != nil) || (creating || req.Action == "device.update") != (len(req.WriteFields) > 0) {
 		return out, status.ErrBadRequest
 	}
+	var targets []int64
 	if req.DeviceId != nil {
 		id, err := request.ParseID(*req.DeviceId)
 		if err != nil {
 			return out, err
 		}
 		in.DeviceId = &id
+		targets = append(targets, id)
+	}
+	if existing || creating {
 		if l.svcCtx.Device == nil {
 			return out, status.ErrUnavailable
 		}
 		middleware.MarkDispatch(l.ctx, "device")
-		check, err := l.svcCtx.Device.ValidateGrantTargets(l.ctx, &device.ValidateGrantTargetsRequest{DeviceIds: []int64{id}, WriteFields: req.WriteFields})
+		check, err := l.svcCtx.Device.ValidateGrantTargets(l.ctx, &device.ValidateGrantTargetsRequest{DeviceIds: targets, WriteFields: req.WriteFields})
 		if err != nil {
 			return out, err
 		}

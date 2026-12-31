@@ -217,7 +217,8 @@ def complete_management_docs(spec):
         if path in ("/api/v1/account/avatar", "/api/v1/identity/users/{id}/avatar"):
             complete_avatar_docs(item)
         catalog = path.startswith("/api/v1/device-catalog/")
-        if not catalog and not path.startswith("/api/v1/identity/") and path != "/api/v1/devices":
+        if not catalog and not path.startswith(("/api/v1/identity/", "/api/v1/fleet/", "/api/v1/devices/",
+                                               "/api/v1/device-location/", "/api/v1/ota/")) and path != "/api/v1/devices":
             continue
         for method in ("get", "delete"):
             for param in item.get(method, {}).get("parameters", []):

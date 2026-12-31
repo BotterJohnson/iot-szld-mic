@@ -11,8 +11,16 @@ type Field struct {
 // All 返回独立目录，调用方不能通过修改结果改变下一次权限判定。
 func All() []Field {
 	return []Field{
-		{Code: "device_no", Name: "通信编号"},
-		{Code: "sn", Name: "序列号"},
+		{Code: "device_no", Name: "通信编号", Writable: true},
+		{Code: "sn", Name: "序列号", Writable: true},
+		{Code: "model_id", Name: "设备型号", Writable: true},
+		{Code: "client_type", Name: "客户端类型", Writable: true},
+		{Code: "language_code", Name: "语言", Writable: true},
+		{Code: "bluetooth_mac", Name: "蓝牙地址", Writable: true},
+		{Code: "sensor_mac", Name: "检测带地址", Writable: true},
+		{Code: "iccid", Name: "通信卡编号", Writable: true},
+		{Code: "hardware_code", Name: "实报硬件码"},
+		{Code: "running_state", Name: "运行状态与使用记录"},
 		{Code: "name", Name: "设备名称", Writable: true},
 		{Code: "status", Name: "生命周期状态"},
 		{Code: "is_wifi_config", Name: "Wi-Fi 配网开关", Writable: true},

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -26,10 +27,14 @@ type AvatarBucket interface {
 
 // avatarBucket 通过内网 Filer 访问原有私有桶的头像目录。
 type avatarBucket struct {
-	client *http.Client
-	root   string
-	name   string
+	client      *http.Client
+	root        string
+	name        string
+	deviceFiles bool
 }
+
+// 设备文件使用独立目录，不能将固件键作为头像键访问。
+var deviceKey = regexp.MustCompile("^device-files/(fault|firmware)/[1-9][0-9]*/[a-zA-Z0-9]{26}$")
 
 // newAvatarBucket 只接受已校验的内网地址和单段桶名，不使用系统代理。
 func newAvatarBucket() (AvatarBucket, error) {
@@ -70,15 +75,15 @@ func (b *avatarBucket) Open(ctx context.Context, key string) (io.ReadCloser, err
 	return b.request(ctx, http.MethodGet, key, "", nil)
 }
 
-// request 限定为规范头像键，拒绝任意文件路径，屏蔽含对象键的底层错误和响应正文。
+// request 按用途限定键格式，拒绝任意路径，屏蔽含对象键的底层错误和响应正文。
 func (b *avatarBucket) request(ctx context.Context, method, key, mediaType string, content []byte) (io.ReadCloser, error) {
 	parts := strings.SplitN(key, "/", 4)
 	if len(parts) != 4 {
 		return nil, errors.New("头像路径无效")
 	}
 	id, err := strconv.ParseInt(parts[2], 10, 64)
-	if err != nil || !avatarkey.Valid(parts[1], id, key) {
-		return nil, errors.New("头像路径无效")
+	if err != nil || (b.deviceFiles && !deviceKey.MatchString(key)) || (!b.deviceFiles && !avatarkey.Valid(parts[1], id, key)) {
+		return nil, errors.New("私有文件路径无效")
 	}
 	req, err := http.NewRequestWithContext(ctx, method, b.root+key, bytes.NewReader(content))
 	if err != nil {

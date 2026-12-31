@@ -10,6 +10,7 @@ import (
 	"github.com/BotterJohnson/iot-szld-mic/api/internal/middleware"
 	"github.com/BotterJohnson/iot-szld-mic/api/internal/status"
 	"github.com/BotterJohnson/iot-szld-mic/api/internal/svc"
+	"github.com/BotterJohnson/iot-szld-mic/rpc/device/device"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/identity"
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -19,6 +20,23 @@ const SessionRead = "session.view"
 
 // permissionsKey 只在当前请求内持有本次身份核验的权限。
 type permissionsKey struct{}
+
+// deviceAccessKey 只在当前请求内保留身份服务核验的主体与本次业务动作对应的有效角色。
+type deviceAccessKey struct{}
+
+// DeviceAccess 把本次鉴权的角色范围逐项转为设备契约，调用方不能从查询参数覆盖。
+func DeviceAccess(ctx context.Context) *device.DeviceAccess {
+	p, _ := ctx.Value(deviceAccessKey{}).(*identity.Profile)
+	access := &device.DeviceAccess{ActorId: p.GetUserId()}
+	for _, role := range p.GetActionScopes() {
+		if role != nil {
+			access.Scopes = append(access.Scopes, &device.GrantDeviceScope{
+				All: role.All, DeviceIds: role.DeviceIds, ReadableFields: role.ReadableFields, WritableFields: role.WritableFields,
+			})
+		}
+	}
+	return access
+}
 
 // Allows 检查已核验主体的附加权限，服务端仍按角色来源复核组合规则。
 func Allows(ctx context.Context, action string) bool {
@@ -56,7 +74,8 @@ func Protected(s *svc.ServiceContext, action string, next func(http.ResponseWrit
 		}
 		// 授权后仅使用身份服务核准的当次资料。
 		handle := func(w http.ResponseWriter, r *http.Request) {
-			next(w, r.WithContext(context.WithValue(r.Context(), permissionsKey{}, profile.Permissions)), profile)
+			ctx := context.WithValue(r.Context(), permissionsKey{}, profile.Permissions)
+			next(w, r.WithContext(context.WithValue(ctx, deviceAccessKey{}, profile)), profile)
 		}
 		middleware.Require(action, authorize, audit)(handle)(w, r)
 	}

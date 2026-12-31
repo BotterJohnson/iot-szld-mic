@@ -54,6 +54,7 @@ Middlewares:
       - /identity.Identity/PreviewPermission
       - /identity.Identity/GetGrantScope
       - /identity.Identity/GetDeviceReadScope
+      - /identity.Identity/CheckUpgradeGrant
       - /identity.Identity/GetAvatar
       - /identity.Identity/ResolveAvatar
       - /identity.Identity/SetAvatar
