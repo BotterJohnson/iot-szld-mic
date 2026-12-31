@@ -254,6 +254,100 @@ message PlatformServiceList {
 // PlatformStatusQuery 由网关提供操作主体，不接受外部查询表达式。
 message PlatformStatusQuery { int64 actor_id = 1; }
 
+// PlatformNoticeQuery 公告管理分页筛选。
+message PlatformNoticeQuery {
+  int64 actor_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  string audience = 4;
+  string status = 5;
+  string keyword = 6;
+}
+// PlatformNoticeCreate 创建纯文本草稿。
+message PlatformNoticeCreate {
+  int64 actor_id = 1;
+  string title = 2;
+  string content = 3;
+  string audience = 4;
+}
+// PlatformNoticeEdit 修改未发布草稿。
+message PlatformNoticeEdit {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string title = 3;
+  string content = 4;
+  string audience = 5;
+}
+// PlatformNoticePublish 按北京时间对应的 Unix 毫秒安排发布时间与截止时间。
+message PlatformNoticePublish {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 published_at_ms = 3;
+  optional int64 expires_at_ms = 4;
+}
+// PlatformNoticeTarget 按公告主键撤回并保留已读记录。
+message PlatformNoticeTarget {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+}
+// PlatformNotice 公告管理详情。
+message PlatformNotice {
+  int64 id = 1;
+  string title = 2;
+  string content = 3;
+  string audience = 4;
+  string status = 5;
+  optional int64 published_at_ms = 6;
+  optional int64 expires_at_ms = 7;
+  int64 read_count = 8;
+}
+// PlatformNoticeList 公告管理列表。
+message PlatformNoticeList {
+  int64 total = 1;
+  repeated PlatformNotice items = 2;
+}
+// PlatformNoticeSaved 公告写入回执。
+message PlatformNoticeSaved {
+  int64 id = 1;
+  string status = 2;
+  repeated string changed_fields = 3;
+}
+// PlatformInboxQuery 按本人和当前入口读取有效公告。
+message PlatformInboxQuery {
+  int64 actor_id = 1;
+  string client = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+  bool unread_only = 5;
+}
+// PlatformInboxTarget 记录当前用户对可见公告的首次阅读。
+message PlatformInboxTarget {
+  int64 actor_id = 1;
+  string client = 2;
+  optional int64 id = 3;
+}
+// PlatformInboxItem 本人可见的公告和首次阅读时间。
+message PlatformInboxItem {
+  int64 id = 1;
+  string title = 2;
+  string content = 3;
+  optional int64 published_at_ms = 4;
+  optional int64 expires_at_ms = 5;
+  optional int64 read_at_ms = 6;
+}
+// PlatformInboxList 本人消息列表及当前未读数。
+message PlatformInboxList {
+  int64 total = 1;
+  int64 unread = 2;
+  repeated PlatformInboxItem items = 3;
+}
+// PlatformFirstRead 首次阅读回执。
+message PlatformFirstRead {
+  int64 id = 1;
+  int64 read_at_ms = 2;
+  bool created = 3;
+}
+
 // SettingPage 按关键字与启用状态分页查询。
 message SettingPage {
   int64 actor_id = 1;
@@ -788,6 +882,21 @@ service Platform {
   rpc ListPlatformOperations(PlatformOperationQuery) returns (PlatformOperationList);
   // GetPlatformServices 查看服务采集状态。
   rpc GetPlatformServices(PlatformStatusQuery) returns (PlatformServiceList);
+
+  // ListPlatformNotices 查询公告管理列表。
+  rpc ListPlatformNotices(PlatformNoticeQuery) returns (PlatformNoticeList);
+  // CreatePlatformNotice 创建公告草稿。
+  rpc CreatePlatformNotice(PlatformNoticeCreate) returns (PlatformNoticeSaved);
+  // UpdatePlatformNotice 修改公告草稿。
+  rpc UpdatePlatformNotice(PlatformNoticeEdit) returns (PlatformNoticeSaved);
+  // PublishPlatformNotice 发布公告。
+  rpc PublishPlatformNotice(PlatformNoticePublish) returns (PlatformNoticeSaved);
+  // WithdrawPlatformNotice 撤回公告。
+  rpc WithdrawPlatformNotice(PlatformNoticeTarget) returns (PlatformNoticeSaved);
+  // ListPlatformInbox 读取本人消息。
+  rpc ListPlatformInbox(PlatformInboxQuery) returns (PlatformInboxList);
+  // MarkPlatformNoticeRead 登记本人首次阅读。
+  rpc MarkPlatformNoticeRead(PlatformInboxTarget) returns (PlatformFirstRead);
 
   // ListDictTypes 分页检索字典类型。
   rpc ListDictTypes(SettingPage) returns (SettingDictTypeList);

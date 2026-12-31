@@ -1,0 +1,197 @@
+// PlatformNoticeQuery 公告管理分页筛选。
+type PlatformNoticeQuery {
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    Audience string `form:"audience,optional"`
+    Status string `form:"status,optional"`
+    Keyword string `form:"keyword,optional"`
+}
+
+// PlatformNoticeCreate 创建纯文本草稿。
+type PlatformNoticeCreate {
+    Title string `json:"title"`
+    Content string `json:"content"`
+    Audience string `json:"audience"`
+}
+
+// PlatformNoticeEdit 修改未发布草稿。
+type PlatformNoticeEdit {
+    Id string `path:"id" json:"-"`
+    Title string `json:"title"`
+    Content string `json:"content"`
+    Audience string `json:"audience"`
+}
+
+// PlatformNoticePublish 按北京时间对应的 Unix 毫秒安排发布时间与截止时间。
+type PlatformNoticePublish {
+    Id string `path:"id" json:"-"`
+    PublishedAtMs *int64 `json:"publishedAtMs,omitempty"`
+    ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
+}
+
+// PlatformNoticeTarget 按公告主键撤回并保留已读记录。
+type PlatformNoticeTarget {
+    Id string `path:"id" json:"-"`
+}
+
+// PlatformNotice 公告管理详情。
+type PlatformNotice {
+    Id string `json:"id"`
+    Title string `json:"title"`
+    Content string `json:"content"`
+    Audience string `json:"audience"`
+    Status string `json:"status"`
+    PublishedAtMs *int64 `json:"publishedAtMs,omitempty"`
+    ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
+    ReadCount int64 `json:"readCount"`
+}
+
+// PlatformNoticeList 公告管理列表。
+type PlatformNoticeList {
+    Total int64 `json:"total"`
+    Items []PlatformNotice `json:"items"`
+}
+
+// PlatformNoticeSaved 公告写入回执。
+type PlatformNoticeSaved {
+    Id string `json:"id"`
+    Status string `json:"status"`
+}
+
+// PlatformInboxQuery 按本人和当前入口读取有效公告。
+type PlatformInboxQuery {
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    UnreadOnly bool `form:"unreadOnly,default=false"`
+}
+
+// PlatformInboxTarget 记录当前用户对可见公告的首次阅读。
+type PlatformInboxTarget {
+    Id string `path:"id" json:"-"`
+}
+
+// PlatformInboxItem 本人可见的公告和首次阅读时间。
+type PlatformInboxItem {
+    Id string `json:"id"`
+    Title string `json:"title"`
+    Content string `json:"content"`
+    PublishedAtMs *int64 `json:"publishedAtMs,omitempty"`
+    ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
+    ReadAtMs *int64 `json:"readAtMs,omitempty"`
+}
+
+// PlatformInboxList 本人消息列表及当前未读数。
+type PlatformInboxList {
+    Total int64 `json:"total"`
+    Unread int64 `json:"unread"`
+    Items []PlatformInboxItem `json:"items"`
+}
+
+// PlatformFirstRead 首次阅读回执。
+type PlatformFirstRead {
+    Id string `json:"id"`
+    ReadAtMs int64 `json:"readAtMs"`
+    Created bool `json:"created"`
+}
+
+// PlatformNoticeListResponse 封装公告管理列表结果。
+type PlatformNoticeListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PlatformNoticeList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PlatformNoticeSavedResponse 封装公告写入回执结果。
+type PlatformNoticeSavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PlatformNoticeSaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PlatformInboxListResponse 封装本人消息列表及当前未读数结果。
+type PlatformInboxListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PlatformInboxList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PlatformFirstReadResponse 封装首次阅读回执结果。
+type PlatformFirstReadResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PlatformFirstRead `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: platformnotices
+    authType: Bearer
+    tags: "系统公告与消息"
+)
+service gateway-api {
+    @doc (
+        summary: "查询公告管理列表"
+        description: "需要 platform_notice.read。包含各状态的正文和阅读数。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPlatformNotices
+    get /api/v1/platform/notices (PlatformNoticeQuery) returns (PlatformNoticeListResponse)
+
+    @doc (
+        summary: "创建公告草稿"
+        description: "需要 platform_notice.write。只接收纯文本，目标为 web、mini 或 all。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreatePlatformNotice
+    post /api/v1/platform/notices (PlatformNoticeCreate) returns (PlatformNoticeSavedResponse)
+
+    @doc (
+        summary: "修改公告草稿"
+        description: "需要 platform_notice.write。已发布或已撤回时禁止修改。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdatePlatformNotice
+    put /api/v1/platform/notices/:id (PlatformNoticeEdit) returns (PlatformNoticeSavedResponse)
+
+    @doc (
+        summary: "发布公告"
+        description: "需要 platform_notice.publish。时间单位为 Unix 毫秒，缺省立即发布且长期可见。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler PublishPlatformNotice
+    post /api/v1/platform/notices/:id/publish (PlatformNoticePublish) returns (PlatformNoticeSavedResponse)
+
+    @doc (
+        summary: "撤回公告"
+        description: "需要 platform_notice.publish。撤回后保留阅读记录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler WithdrawPlatformNotice
+    post /api/v1/platform/notices/:id/withdraw (PlatformNoticeTarget) returns (PlatformNoticeSavedResponse)
+
+    @doc (
+        summary: "读取本人消息"
+        description: "需要 platform_inbox.read。仅后台入口的有效公告，可按未读筛选。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPlatformInbox
+    get /api/v1/platform/inbox (PlatformInboxQuery) returns (PlatformInboxListResponse)
+
+    @doc (
+        summary: "登记本人首次阅读"
+        description: "需要 platform_inbox.mark。仅当前会话，重复提交返回首次时间。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler MarkPlatformNoticeRead
+    post /api/v1/platform/inbox/:id/read (PlatformInboxTarget) returns (PlatformFirstReadResponse)
+}

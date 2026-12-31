@@ -20,6 +20,13 @@ Middlewares:
       - /platform.Platform/ListPlatformLogins
       - /platform.Platform/ListPlatformOperations
       - /platform.Platform/GetPlatformServices
+      - /platform.Platform/ListPlatformNotices
+      - /platform.Platform/CreatePlatformNotice
+      - /platform.Platform/UpdatePlatformNotice
+      - /platform.Platform/PublishPlatformNotice
+      - /platform.Platform/WithdrawPlatformNotice
+      - /platform.Platform/ListPlatformInbox
+      - /platform.Platform/MarkPlatformNoticeRead
       - /platform.Platform/ListDictTypes
       - /platform.Platform/CreateDictType
       - /platform.Platform/UpdateDictType

@@ -35,6 +35,7 @@ import (
 	"rhythm/media.api"
 	"platform/platform.api"
 	"platform/observe.api"
+	"platform/notices.api"
 	"platform/settings.api"
 	"platform/files.api"
 	"platform/jobs.api"
