@@ -32,6 +32,15 @@ Middlewares:
       - /platform.Platform/ListDictOptions
       - /platform.Platform/ResolveDictHistory
       - /platform.Platform/GetEffectiveParameter
+      - /platform.Platform/ListFileCategories
+      - /platform.Platform/CreateFileCategory
+      - /platform.Platform/UpdateFileCategory
+      - /platform.Platform/ListPrivateFiles
+      - /platform.Platform/UploadPrivateFile
+      - /platform.Platform/GetPrivateFile
+      - /platform.Platform/IssuePrivateFileLink
+      - /platform.Platform/DownloadPrivateFile
+      - /platform.Platform/DeletePrivateFile
 Log:
   Mode: file
   Encoding: json

@@ -129,3 +129,34 @@ func TestAvatarFiler(t *testing.T) {
 		}
 	}
 }
+
+// TestPrivateFilerBoundary 通用私有文件须遵循独立目录、文件编号与随机名格式，头像仍不能读取。
+func TestPrivateFilerBoundary(t *testing.T) {
+	calls := 0
+	// 只有合法的独立私有目录能够到达受控的存储传输层。
+	transport := filerTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if !strings.HasPrefix(r.URL.Path, "/buckets/test/platform-files/private/") {
+			t.Fatal("通用私有文件路径错误")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("abc"))}, nil
+	})
+	avatar := avatarBucket{client: &http.Client{Transport: transport}, root: "http://test.invalid/buckets/test/"}
+	files := avatar
+	files.deviceFiles = true
+	key := "platform-files/private/71/" + rand.Text()
+	if err := files.Put(t.Context(), key, "application/octet-stream", []byte("abc")); err != nil {
+		t.Fatal("私有文件未写入")
+	}
+	if _, err := avatar.Open(t.Context(), key); err == nil {
+		t.Fatal("头像读取了通用私有文件")
+	}
+	for _, bad := range []string{"platform-files/private/71/../" + rand.Text(), "platform-files/private/71/x", "platform-files/private/x/" + rand.Text(), "platform-files/avatar/71/" + rand.Text()} {
+		if _, err := files.Open(t.Context(), bad); err == nil {
+			t.Fatal("无效路径不应向存储发请求")
+		}
+	}
+	if calls != 1 {
+		t.Fatal("文件目录隔离失效")
+	}
+}

@@ -1,0 +1,246 @@
+// FileCategoryFilter 筛选私有文件分类。
+type FileCategoryFilter {
+    Keyword string `form:"keyword,optional"`
+    Enabled *bool `form:"enabled,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// NewFileCategory 创建分类，编码不可重复。
+type NewFileCategory {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// EditFileCategory 更新名称、说明、顺序及启用状态。
+type EditFileCategory {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// PrivateFileFilter 筛选授权范围内的文件。
+type PrivateFileFilter {
+    Keyword string `form:"keyword,optional"`
+    CategoryId string `form:"categoryId,optional"`
+    Status string `form:"status,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// PrivateFileUpload 上传后核验文件内容及摘要。
+type PrivateFileUpload {
+    CategoryId string `json:"categoryId"`
+    Name string `json:"name"`
+    ContentBase64 string `json:"contentBase64"`
+    Sha256 string `json:"sha256"`
+}
+
+// PrivateFileTarget 按文件主键操作。
+type PrivateFileTarget {
+    Id string `path:"id" json:"-"`
+}
+
+// PrivateFileDownload 按已签发的临时链接读取文件。
+type PrivateFileDownload {
+    Id string `path:"id" json:"-"`
+    Ticket string `path:"ticket" json:"-"`
+}
+
+// FileCategoryInfo 展示分类状态及属性。
+type FileCategoryInfo {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder int32 `json:"sortOrder"`
+    Enabled bool `json:"enabled"`
+}
+
+// FileCategoryList 按顺序返回分类清单。
+type FileCategoryList {
+    Total int64 `json:"total"`
+    Items []FileCategoryInfo `json:"items"`
+}
+
+// FileCategorySaved 返回已保存的分类主键。
+type FileCategorySaved {
+    Id string `json:"id"`
+}
+
+// PrivateFileInfo 查看文件状态与校验摘要，不返回存储位置。
+type PrivateFileInfo {
+    Id string `json:"id"`
+    CategoryId string `json:"categoryId"`
+    Name string `json:"name"`
+    Size int64 `json:"size"`
+    Mime string `json:"mime"`
+    Sha256 string `json:"sha256"`
+    Status string `json:"status"`
+    UploadedBy string `json:"uploadedBy,omitempty"`
+    CreatedAt int64 `json:"createdAt"`
+    VerifiedAt *int64 `json:"verifiedAt,omitempty"`
+    DeletedAt *int64 `json:"deletedAt,omitempty"`
+}
+
+// PrivateFileList 返回授权范围内的文件元数据。
+type PrivateFileList {
+    Total int64 `json:"total"`
+    Items []PrivateFileInfo `json:"items"`
+}
+
+// PrivateFileLink 返回绑定用户与文件的短时地址。
+type PrivateFileLink {
+    Url string `json:"url"`
+    ExpiresAt int64 `json:"expiresAt"`
+}
+
+// PrivateFileContent 返回复核通过的文件及摘要。
+type PrivateFileContent {
+    Name string `json:"name"`
+    Mime string `json:"mime"`
+    Sha256 string `json:"sha256"`
+    ContentBase64 string `json:"contentBase64"`
+}
+
+// FileCategoryListResponse 封装按顺序返回分类清单的结果。
+type FileCategoryListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FileCategoryList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// FileCategorySavedResponse 封装返回已保存的分类主键的结果。
+type FileCategorySavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data FileCategorySaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PrivateFileListResponse 封装返回授权范围内的文件元数据的结果。
+type PrivateFileListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PrivateFileList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PrivateFileInfoResponse 封装查看文件状态与校验摘要，不返回存储位置的结果。
+type PrivateFileInfoResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PrivateFileInfo `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PrivateFileLinkResponse 封装返回绑定用户与文件的短时地址的结果。
+type PrivateFileLinkResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PrivateFileLink `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PrivateFileContentResponse 封装返回复核通过的文件及摘要的结果。
+type PrivateFileContentResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PrivateFileContent `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: platformfiles
+    authType: Bearer
+    tags: "私有文件"
+    maxBytes: 4194304
+)
+service gateway-api {
+    @doc (
+        summary: "分页查看私有文件分类"
+        description: "需要 platform_file.read。此接口仅管理独立私有文件目录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListFileCategories
+    get /api/v1/platform/file-categories (FileCategoryFilter) returns (FileCategoryListResponse)
+
+    @doc (
+        summary: "创建私有文件分类"
+        description: "需要 platform_file.category。此接口仅管理独立私有文件目录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateFileCategory
+    post /api/v1/platform/file-categories (NewFileCategory) returns (FileCategorySavedResponse)
+
+    @doc (
+        summary: "修改或启停私有文件分类"
+        description: "需要 platform_file.category。此接口仅管理独立私有文件目录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateFileCategory
+    put /api/v1/platform/file-categories/:id (EditFileCategory) returns (FileCategorySavedResponse)
+
+    @doc (
+        summary: "分页查询私有文件"
+        description: "需要 platform_file.read。此接口仅管理独立私有文件目录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPrivateFiles
+    get /api/v1/platform/files (PrivateFileFilter) returns (PrivateFileListResponse)
+
+    @doc (
+        summary: "上传并核验私有文件"
+        description: "需要 platform_file.upload。原文不超过 2 MiB，须提交 SHA-256 和标准 Base64。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UploadPrivateFile
+    post /api/v1/platform/files (PrivateFileUpload) returns (PrivateFileInfoResponse)
+
+    @doc (
+        summary: "核对私有文件状态"
+        description: "需要 platform_file.read。此接口仅管理独立私有文件目录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetPrivateFile
+    get /api/v1/platform/files/:id (PrivateFileTarget) returns (PrivateFileInfoResponse)
+
+    @doc (
+        summary: "签发仅限当前用户的短期下载链接"
+        description: "需要 platform_file.download。提交空对象。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler IssuePrivateFileLink
+    post /api/v1/platform/files/:id/link (PrivateFileTarget) returns (PrivateFileLinkResponse)
+
+    @doc (
+        summary: "校验链接并回读私有文件"
+        description: "需要 platform_file.download。短期地址仍需当前用户的 Bearer 凭据。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler DownloadPrivateFile
+    get /api/v1/platform/files/:id/content/:ticket (PrivateFileDownload) returns (PrivateFileContentResponse)
+
+    @doc (
+        summary: "标记删除并返回删除时间"
+        description: "需要 platform_file.delete。保留元数据与存储对象。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足或链接无效<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler DeletePrivateFile
+    delete /api/v1/platform/files/:id (PrivateFileTarget) returns (PrivateFileInfoResponse)
+}

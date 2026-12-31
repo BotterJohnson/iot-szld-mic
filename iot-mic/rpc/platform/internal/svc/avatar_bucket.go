@@ -33,8 +33,8 @@ type avatarBucket struct {
 	deviceFiles bool
 }
 
-// 设备文件使用独立目录，不能将固件键作为头像键访问。
-var deviceKey = regexp.MustCompile("^device-files/(fault|firmware|rhythm)/[1-9][0-9]*/[a-zA-Z0-9]{26}$")
+// 专用文件与平台私有文件按固定前缀隔离，均不得通过头像入口访问。
+var deviceKey = regexp.MustCompile("^(device-files/(fault|firmware|rhythm)|platform-files/private)/[1-9][0-9]*/[a-zA-Z0-9]{26}$")
 
 // newAvatarBucket 只接受已校验的内网地址和单段桶名，不使用系统代理。
 func newAvatarBucket() (AvatarBucket, error) {

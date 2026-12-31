@@ -394,6 +394,127 @@ message SettingParameterList {
   repeated SettingParameter items = 2;
 }
 
+// FileCategoryFilter 筛选私有文件分类。
+message FileCategoryFilter {
+  int64 actor_id = 1;
+  string keyword = 2;
+  optional bool enabled = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+// NewFileCategory 创建分类，编码不可重复。
+message NewFileCategory {
+  int64 actor_id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  optional int32 sort_order = 5;
+  optional bool enabled = 6;
+}
+
+// EditFileCategory 更新名称、说明、顺序及启用状态。
+message EditFileCategory {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string name = 3;
+  string description = 4;
+  optional int32 sort_order = 5;
+  optional bool enabled = 6;
+}
+
+// PrivateFileFilter 筛选授权范围内的文件。
+message PrivateFileFilter {
+  int64 actor_id = 1;
+  bool all_uploaders = 2;
+  string keyword = 3;
+  optional int64 category_id = 4;
+  string status = 5;
+  int32 page = 6;
+  int32 page_size = 7;
+}
+
+// PrivateFileUpload 上传后核验文件内容及摘要。
+message PrivateFileUpload {
+  int64 actor_id = 1;
+  optional int64 category_id = 2;
+  string name = 3;
+  bytes content = 4;
+  string sha256 = 5;
+}
+
+// PrivateFileTarget 按文件主键操作。
+message PrivateFileTarget {
+  int64 actor_id = 1;
+  bool all_uploaders = 2;
+  optional int64 id = 3;
+}
+
+// PrivateFileDownload 按已签发的临时链接读取文件。
+message PrivateFileDownload {
+  int64 actor_id = 1;
+  bool all_uploaders = 2;
+  optional int64 id = 3;
+  string ticket = 4;
+}
+
+// FileCategoryInfo 展示分类状态及属性。
+message FileCategoryInfo {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  int32 sort_order = 5;
+  bool enabled = 6;
+}
+
+// FileCategoryList 按顺序返回分类清单。
+message FileCategoryList {
+  int64 total = 1;
+  repeated FileCategoryInfo items = 2;
+}
+
+// FileCategorySaved 返回已保存的分类主键。
+message FileCategorySaved {
+  repeated string changed_fields = 1;
+  int64 id = 2;
+}
+
+// PrivateFileInfo 查看文件状态与校验摘要，不返回存储位置。
+message PrivateFileInfo {
+  int64 id = 1;
+  int64 category_id = 2;
+  string name = 3;
+  int64 size = 4;
+  string mime = 5;
+  string sha256 = 6;
+  string status = 7;
+  optional int64 uploaded_by = 8;
+  int64 created_at = 9;
+  optional int64 verified_at = 10;
+  optional int64 deleted_at = 11;
+}
+
+// PrivateFileList 返回授权范围内的文件元数据。
+message PrivateFileList {
+  int64 total = 1;
+  repeated PrivateFileInfo items = 2;
+}
+
+// PrivateFileLink 返回绑定用户与文件的短时地址。
+message PrivateFileLink {
+  string ticket = 1;
+  int64 expires_at = 2;
+}
+
+// PrivateFileContent 返回复核通过的文件及摘要。
+message PrivateFileContent {
+  string name = 1;
+  string mime = 2;
+  string sha256 = 3;
+  bytes content = 4;
+}
+
 // Platform 管理系统配置、私有文件、审计、任务、通知及服务监控。
 service Platform {
   // StoreRhythmMedia 登记并回读核验私有律动媒体。
@@ -455,4 +576,23 @@ service Platform {
   rpc ResolveDictHistory(DictionaryHistoryQuery) returns (SettingDictItem);
   // GetEffectiveParameter 按键读取有效参数。
   rpc GetEffectiveParameter(ParameterLookup) returns (SettingParameter);
+
+  // ListFileCategories 分页查看私有文件分类。
+  rpc ListFileCategories(FileCategoryFilter) returns (FileCategoryList);
+  // CreateFileCategory 创建私有文件分类。
+  rpc CreateFileCategory(NewFileCategory) returns (FileCategorySaved);
+  // UpdateFileCategory 修改或启停私有文件分类。
+  rpc UpdateFileCategory(EditFileCategory) returns (FileCategorySaved);
+  // ListPrivateFiles 分页查询私有文件。
+  rpc ListPrivateFiles(PrivateFileFilter) returns (PrivateFileList);
+  // UploadPrivateFile 上传并核验私有文件。
+  rpc UploadPrivateFile(PrivateFileUpload) returns (PrivateFileInfo);
+  // GetPrivateFile 核对私有文件状态。
+  rpc GetPrivateFile(PrivateFileTarget) returns (PrivateFileInfo);
+  // IssuePrivateFileLink 签发仅限当前用户的短期下载链接。
+  rpc IssuePrivateFileLink(PrivateFileTarget) returns (PrivateFileLink);
+  // DownloadPrivateFile 校验链接并回读私有文件。
+  rpc DownloadPrivateFile(PrivateFileDownload) returns (PrivateFileContent);
+  // DeletePrivateFile 标记删除并返回删除时间。
+  rpc DeletePrivateFile(PrivateFileTarget) returns (PrivateFileInfo);
 }

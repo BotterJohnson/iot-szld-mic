@@ -93,6 +93,7 @@ services:
     environment:
       <<: *database
       IOT_FILER_URL: ${IOT_FILER_URL:-http://seaweedfs:8888}
+      IOT_PLATFORM_FILE_LINK_KEY: ${IOT_PLATFORM_FILE_LINK_KEY:-}
       IOT_DEVICE_GATEWAY_TOKEN: ${IOT_DEVICE_GATEWAY_TOKEN:-}
       S3_BUCKET: ${S3_BUCKET:?缺少对象存储桶名}
     ports:
