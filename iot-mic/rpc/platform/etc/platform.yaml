@@ -17,6 +17,21 @@ Middlewares:
       - /platform.Platform/StoreDeviceFile
       - /platform.Platform/ReadFaultImage
       - /platform.Platform/ReadOtaFile
+      - /platform.Platform/ListDictTypes
+      - /platform.Platform/CreateDictType
+      - /platform.Platform/UpdateDictType
+      - /platform.Platform/ListDictItems
+      - /platform.Platform/CreateDictItem
+      - /platform.Platform/UpdateDictItem
+      - /platform.Platform/ListConfigGroups
+      - /platform.Platform/CreateConfigGroup
+      - /platform.Platform/UpdateConfigGroup
+      - /platform.Platform/ListParameters
+      - /platform.Platform/CreateParameter
+      - /platform.Platform/UpdateParameter
+      - /platform.Platform/ListDictOptions
+      - /platform.Platform/ResolveDictHistory
+      - /platform.Platform/GetEffectiveParameter
 Log:
   Mode: file
   Encoding: json

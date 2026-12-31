@@ -1,0 +1,399 @@
+// SettingPage 按关键字与启用状态分页查询。
+type SettingPage {
+    Keyword string `form:"keyword,optional"`
+    Enabled *bool `form:"enabled,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// DictionaryItemPage 分页检索字典条目。
+type DictionaryItemPage {
+    Keyword string `form:"keyword,optional"`
+    Enabled *bool `form:"enabled,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    TypeId string `form:"typeId,optional"`
+}
+
+// ParameterPage 按分组分页检索已注册参数。
+type ParameterPage {
+    Keyword string `form:"keyword,optional"`
+    Enabled *bool `form:"enabled,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    GroupId string `form:"groupId,optional"`
+}
+
+// DictionaryOptionsQuery 按类型编码分页查找可选条目。
+type DictionaryOptionsQuery {
+    Code string `form:"code"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// DictionaryHistoryQuery 按类型编码与业务值查询历史显示内容。
+type DictionaryHistoryQuery {
+    Code string `form:"code"`
+    Value string `form:"value"`
+}
+
+// ParameterLookup 按稳定键读取当前有效参数。
+type ParameterLookup {
+    ConfigKey string `form:"configKey"`
+}
+
+// SettingSaved 返回变更记录主键。
+type SettingSaved {
+    Id string `json:"id"`
+}
+
+// NewDictType 新增字典类型。
+type NewDictType {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// EditDictType 修改字典类型，保留稳定业务标识。
+type EditDictType {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// SettingDictType 返回字典类型的维护信息。
+type SettingDictType {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder int32 `json:"sortOrder"`
+    Enabled bool `json:"enabled"`
+}
+
+// SettingDictTypeList 返回字典类型分页结果。
+type SettingDictTypeList {
+    Total int64 `json:"total"`
+    Items []SettingDictType `json:"items"`
+}
+
+// NewDictItem 新增字典条目。
+type NewDictItem {
+    TypeId string `json:"typeId"`
+    Value string `json:"value"`
+    Label string `json:"label"`
+    Color string `json:"color,omitempty"`
+    Icon string `json:"icon,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// EditDictItem 修改字典条目，保留稳定业务标识。
+type EditDictItem {
+    Id string `path:"id" json:"-"`
+    Label string `json:"label"`
+    Color string `json:"color,omitempty"`
+    Icon string `json:"icon,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// SettingDictItem 返回字典条目的维护信息。
+type SettingDictItem {
+    Id string `json:"id"`
+    TypeId string `json:"typeId"`
+    Value string `json:"value"`
+    Label string `json:"label"`
+    Color string `json:"color,omitempty"`
+    Icon string `json:"icon,omitempty"`
+    SortOrder int32 `json:"sortOrder"`
+    Enabled bool `json:"enabled"`
+    TypeEnabled bool `json:"typeEnabled"`
+}
+
+// SettingDictItemList 返回字典条目分页结果。
+type SettingDictItemList {
+    Total int64 `json:"total"`
+    Items []SettingDictItem `json:"items"`
+}
+
+// NewConfigGroup 新增参数分组。
+type NewConfigGroup {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// EditConfigGroup 修改参数分组，保留稳定业务标识。
+type EditConfigGroup {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder *int32 `json:"sortOrder"`
+    Enabled *bool `json:"enabled"`
+}
+
+// SettingConfigGroup 返回参数分组的维护信息。
+type SettingConfigGroup {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    SortOrder int32 `json:"sortOrder"`
+    Enabled bool `json:"enabled"`
+}
+
+// SettingConfigGroupList 返回参数分组分页结果。
+type SettingConfigGroupList {
+    Total int64 `json:"total"`
+    Items []SettingConfigGroup `json:"items"`
+}
+
+// NewParameter 新增系统参数。
+type NewParameter {
+    ConfigKey string `json:"configKey"`
+    GroupId string `json:"groupId"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    Enabled *bool `json:"enabled"`
+    StringValue *string `json:"stringValue,omitempty"`
+    NumberValue *int32 `json:"numberValue,omitempty"`
+    BooleanValue *bool `json:"booleanValue,omitempty"`
+}
+
+// EditParameter 修改系统参数，保留稳定业务标识。
+type EditParameter {
+    Id string `path:"id" json:"-"`
+    GroupId string `json:"groupId"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    Enabled *bool `json:"enabled"`
+    StringValue *string `json:"stringValue,omitempty"`
+    NumberValue *int32 `json:"numberValue,omitempty"`
+    BooleanValue *bool `json:"booleanValue,omitempty"`
+}
+
+// SettingParameter 返回系统参数的维护信息。
+type SettingParameter {
+    Id string `json:"id"`
+    ConfigKey string `json:"configKey"`
+    GroupId string `json:"groupId"`
+    Name string `json:"name"`
+    Description string `json:"description,omitempty"`
+    Enabled bool `json:"enabled"`
+    StringValue *string `json:"stringValue,omitempty"`
+    NumberValue *int32 `json:"numberValue,omitempty"`
+    BooleanValue *bool `json:"booleanValue,omitempty"`
+    ValueType string `json:"valueType"`
+    GroupEnabled bool `json:"groupEnabled"`
+}
+
+// SettingParameterList 返回系统参数分页结果。
+type SettingParameterList {
+    Total int64 `json:"total"`
+    Items []SettingParameter `json:"items"`
+}
+
+// SettingDictTypeListResponse 封装管理端响应。
+type SettingDictTypeListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data SettingDictTypeList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// SettingSavedResponse 封装管理端响应。
+type SettingSavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data SettingSaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// SettingDictItemListResponse 封装管理端响应。
+type SettingDictItemListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data SettingDictItemList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// SettingConfigGroupListResponse 封装管理端响应。
+type SettingConfigGroupListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data SettingConfigGroupList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// SettingParameterListResponse 封装管理端响应。
+type SettingParameterListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data SettingParameterList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// SettingDictItemResponse 封装管理端响应。
+type SettingDictItemResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data SettingDictItem `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// SettingParameterResponse 封装管理端响应。
+type SettingParameterResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data SettingParameter `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: platformsettings
+    authType: Bearer
+    tags: "字典与参数"
+)
+service gateway-api {
+    @doc (
+        summary: "分页检索字典类型"
+        description: "需要 platform_dict.read。管理列表包含停用项，可按状态过滤。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListDictTypes
+    get /api/v1/platform/dict-types (SettingPage) returns (SettingDictTypeListResponse)
+
+    @doc (
+        summary: "新增字典类型"
+        description: "需要 platform_dict.write。必须显式提交启用状态和顺序。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateDictType
+    post /api/v1/platform/dict-types (NewDictType) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "修改或启停字典类型"
+        description: "需要 platform_dict.write。完整更新，保留稳定业务标识。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateDictType
+    put /api/v1/platform/dict-types/:id (EditDictType) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "分页检索字典条目"
+        description: "需要 platform_dict.read。管理列表包含停用项，可按状态过滤。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListDictItems
+    get /api/v1/platform/dict-items (DictionaryItemPage) returns (SettingDictItemListResponse)
+
+    @doc (
+        summary: "新增字典条目"
+        description: "需要 platform_dict.write。必须显式提交启用状态和顺序。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateDictItem
+    post /api/v1/platform/dict-items (NewDictItem) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "修改或启停字典条目"
+        description: "需要 platform_dict.write。完整更新，保留稳定业务标识。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateDictItem
+    put /api/v1/platform/dict-items/:id (EditDictItem) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "分页检索参数分组"
+        description: "需要 platform_config.read。管理列表包含停用项，可按状态过滤。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListConfigGroups
+    get /api/v1/platform/config-groups (SettingPage) returns (SettingConfigGroupListResponse)
+
+    @doc (
+        summary: "新增参数分组"
+        description: "需要 platform_config.write。必须显式提交启用状态和顺序。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateConfigGroup
+    post /api/v1/platform/config-groups (NewConfigGroup) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "修改或启停参数分组"
+        description: "需要 platform_config.write。完整更新，保留稳定业务标识。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateConfigGroup
+    put /api/v1/platform/config-groups/:id (EditConfigGroup) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "分页检索系统参数"
+        description: "需要 platform_config.read。管理列表包含停用项，可按状态过滤。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListParameters
+    get /api/v1/platform/configs (ParameterPage) returns (SettingParameterListResponse)
+
+    @doc (
+        summary: "新增系统参数"
+        description: "需要 platform_config.write。键须已注册，三种类型的值只传一种。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateParameter
+    post /api/v1/platform/configs (NewParameter) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "修改或启停系统参数"
+        description: "需要 platform_config.write。完整更新，保留稳定业务标识。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateParameter
+    put /api/v1/platform/configs/:id (EditParameter) returns (SettingSavedResponse)
+
+    @doc (
+        summary: "分页查询可选字典条目"
+        description: "需要 platform_dict.read。仅类型、条目均启用时可供选择。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListDictOptions
+    get /api/v1/platform/dict-options (DictionaryOptionsQuery) returns (SettingDictItemListResponse)
+
+    @doc (
+        summary: "回显历史字典值"
+        description: "需要 platform_dict.read。类型或条目停用时仍可按值回查。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ResolveDictHistory
+    get /api/v1/platform/dict-history (DictionaryHistoryQuery) returns (SettingDictItemResponse)
+
+    @doc (
+        summary: "按键读取有效参数"
+        description: "需要 platform_config.read。仅分组和参数均启用时返回。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetEffectiveParameter
+    get /api/v1/platform/effective-config (ParameterLookup) returns (SettingParameterResponse)
+}

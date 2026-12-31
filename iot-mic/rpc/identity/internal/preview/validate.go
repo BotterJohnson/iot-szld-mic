@@ -40,6 +40,9 @@ func Validate(client, action string, deviceID *int64, writeFields []string) bool
 		if devicepolicy.Scoped(action) {
 			return client == "web" && deviceID != nil && len(writeFields) == 0
 		}
+		if strings.HasPrefix(resource, "platform_") {
+			return false
+		}
 		switch resource {
 		case "device_catalog", "device_telemetry", "device_command", "device_fault", "location_policy", "location", "ota",
 			"rhythm", "rhythm_legacy", "rhythm_media", "rhythm_device":

@@ -34,6 +34,7 @@ import (
 	"rhythm/execute.api"
 	"rhythm/media.api"
 	"platform/platform.api"
+	"platform/settings.api"
 	"integration/integration.api"
 	"integration/open/health.api"
 )

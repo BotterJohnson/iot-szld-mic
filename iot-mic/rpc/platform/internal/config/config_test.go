@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/BotterJohnson/iot-szld-mic/rpc/platform/pb/pb"
 	"github.com/zeromicro/go-zero/core/conf"
 )
 
@@ -11,7 +12,11 @@ import (
 func TestAuditLogPrivacy(t *testing.T) {
 	var cfg Config
 	conf.MustLoad("../../etc/platform.yaml", &cfg)
-	for _, method := range []string{"RecordLogin", "RecordLogout", "RecentLogins", "RecordOperation", "ListMiniOperations", "StoreAvatar", "ReadAvatar"} {
+	for _, rpc := range pb.Platform_ServiceDesc.Methods {
+		method := rpc.MethodName
+		if method == "Check" {
+			continue
+		}
 		if !slices.Contains(cfg.Middlewares.StatConf.IgnoreContentMethods, "/platform.Platform/"+method) {
 			t.Errorf("%s 未关闭请求正文日志", method)
 		}

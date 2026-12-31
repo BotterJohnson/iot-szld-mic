@@ -177,7 +177,224 @@ message RhythmMediaContent {
   string mime = 2;
 }
 
-// Platform 处理审计、登录记录及私有文件存储。
+// SettingPage 按关键字与启用状态分页查询。
+message SettingPage {
+  int64 actor_id = 1;
+  string keyword = 2;
+  optional bool enabled = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+// DictionaryItemPage 分页检索字典条目。
+message DictionaryItemPage {
+  int64 actor_id = 1;
+  string keyword = 2;
+  optional bool enabled = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+  optional int64 type_id = 6;
+}
+
+// ParameterPage 按分组分页检索已注册参数。
+message ParameterPage {
+  int64 actor_id = 1;
+  string keyword = 2;
+  optional bool enabled = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+  optional int64 group_id = 6;
+}
+
+// DictionaryOptionsQuery 按类型编码分页查找可选条目。
+message DictionaryOptionsQuery {
+  int64 actor_id = 1;
+  string code = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// DictionaryHistoryQuery 按类型编码与业务值查询历史显示内容。
+message DictionaryHistoryQuery {
+  int64 actor_id = 1;
+  string code = 2;
+  string value = 3;
+}
+
+// ParameterLookup 按稳定键读取当前有效参数。
+message ParameterLookup {
+  int64 actor_id = 1;
+  string config_key = 2;
+}
+
+// SettingSaved 返回变更记录主键。
+message SettingSaved {
+  int64 id = 1;
+  repeated string changed_fields = 2;
+}
+
+// NewDictType 新增字典类型。
+message NewDictType {
+  int64 actor_id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  optional int32 sort_order = 5;
+  optional bool enabled = 6;
+}
+
+// EditDictType 修改字典类型，保留稳定业务标识。
+message EditDictType {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string name = 3;
+  string description = 4;
+  optional int32 sort_order = 5;
+  optional bool enabled = 6;
+}
+
+// SettingDictType 返回字典类型的维护信息。
+message SettingDictType {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  int32 sort_order = 5;
+  bool enabled = 6;
+}
+
+// SettingDictTypeList 返回字典类型分页结果。
+message SettingDictTypeList {
+  int64 total = 1;
+  repeated SettingDictType items = 2;
+}
+
+// NewDictItem 新增字典条目。
+message NewDictItem {
+  int64 actor_id = 1;
+  optional int64 type_id = 2;
+  string value = 3;
+  string label = 4;
+  string color = 5;
+  string icon = 6;
+  optional int32 sort_order = 7;
+  optional bool enabled = 8;
+}
+
+// EditDictItem 修改字典条目，保留稳定业务标识。
+message EditDictItem {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string label = 3;
+  string color = 4;
+  string icon = 5;
+  optional int32 sort_order = 6;
+  optional bool enabled = 7;
+}
+
+// SettingDictItem 返回字典条目的维护信息。
+message SettingDictItem {
+  int64 id = 1;
+  int64 type_id = 2;
+  string value = 3;
+  string label = 4;
+  string color = 5;
+  string icon = 6;
+  int32 sort_order = 7;
+  bool enabled = 8;
+  bool type_enabled = 9;
+}
+
+// SettingDictItemList 返回字典条目分页结果。
+message SettingDictItemList {
+  int64 total = 1;
+  repeated SettingDictItem items = 2;
+}
+
+// NewConfigGroup 新增参数分组。
+message NewConfigGroup {
+  int64 actor_id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  optional int32 sort_order = 5;
+  optional bool enabled = 6;
+}
+
+// EditConfigGroup 修改参数分组，保留稳定业务标识。
+message EditConfigGroup {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string name = 3;
+  string description = 4;
+  optional int32 sort_order = 5;
+  optional bool enabled = 6;
+}
+
+// SettingConfigGroup 返回参数分组的维护信息。
+message SettingConfigGroup {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string description = 4;
+  int32 sort_order = 5;
+  bool enabled = 6;
+}
+
+// SettingConfigGroupList 返回参数分组分页结果。
+message SettingConfigGroupList {
+  int64 total = 1;
+  repeated SettingConfigGroup items = 2;
+}
+
+// NewParameter 新增系统参数。
+message NewParameter {
+  int64 actor_id = 1;
+  string config_key = 2;
+  optional int64 group_id = 3;
+  string name = 4;
+  string description = 5;
+  optional bool enabled = 6;
+  optional string string_value = 7;
+  optional int32 number_value = 8;
+  optional bool boolean_value = 9;
+}
+
+// EditParameter 修改系统参数，保留稳定业务标识。
+message EditParameter {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 group_id = 3;
+  string name = 4;
+  string description = 5;
+  optional bool enabled = 6;
+  optional string string_value = 7;
+  optional int32 number_value = 8;
+  optional bool boolean_value = 9;
+}
+
+// SettingParameter 返回系统参数的维护信息。
+message SettingParameter {
+  int64 id = 1;
+  string config_key = 2;
+  int64 group_id = 3;
+  string name = 4;
+  string description = 5;
+  bool enabled = 6;
+  optional string string_value = 7;
+  optional int32 number_value = 8;
+  optional bool boolean_value = 9;
+  string value_type = 10;
+  bool group_enabled = 11;
+}
+
+// SettingParameterList 返回系统参数分页结果。
+message SettingParameterList {
+  int64 total = 1;
+  repeated SettingParameter items = 2;
+}
+
+// Platform 管理系统配置、私有文件、审计、任务、通知及服务监控。
 service Platform {
   // StoreRhythmMedia 登记并回读核验私有律动媒体。
   rpc StoreRhythmMedia(RhythmMediaUpload) returns (StoredDeviceFile);
@@ -207,4 +424,35 @@ service Platform {
   rpc RecordOperation(RecordOperationRequest) returns (AuditReply);
   // ListMiniOperations 查询授权设备上的小程序用户操作。
   rpc ListMiniOperations(ListMiniOperationsRequest) returns (ListMiniOperationsReply);
+
+  // ListDictTypes 分页检索字典类型。
+  rpc ListDictTypes(SettingPage) returns (SettingDictTypeList);
+  // CreateDictType 新增字典类型。
+  rpc CreateDictType(NewDictType) returns (SettingSaved);
+  // UpdateDictType 修改或启停字典类型。
+  rpc UpdateDictType(EditDictType) returns (SettingSaved);
+  // ListDictItems 分页检索字典条目。
+  rpc ListDictItems(DictionaryItemPage) returns (SettingDictItemList);
+  // CreateDictItem 新增字典条目。
+  rpc CreateDictItem(NewDictItem) returns (SettingSaved);
+  // UpdateDictItem 修改或启停字典条目。
+  rpc UpdateDictItem(EditDictItem) returns (SettingSaved);
+  // ListConfigGroups 分页检索参数分组。
+  rpc ListConfigGroups(SettingPage) returns (SettingConfigGroupList);
+  // CreateConfigGroup 新增参数分组。
+  rpc CreateConfigGroup(NewConfigGroup) returns (SettingSaved);
+  // UpdateConfigGroup 修改或启停参数分组。
+  rpc UpdateConfigGroup(EditConfigGroup) returns (SettingSaved);
+  // ListParameters 分页检索系统参数。
+  rpc ListParameters(ParameterPage) returns (SettingParameterList);
+  // CreateParameter 新增系统参数。
+  rpc CreateParameter(NewParameter) returns (SettingSaved);
+  // UpdateParameter 修改或启停系统参数。
+  rpc UpdateParameter(EditParameter) returns (SettingSaved);
+  // ListDictOptions 分页查询可选字典条目。
+  rpc ListDictOptions(DictionaryOptionsQuery) returns (SettingDictItemList);
+  // ResolveDictHistory 回显历史字典值。
+  rpc ResolveDictHistory(DictionaryHistoryQuery) returns (SettingDictItem);
+  // GetEffectiveParameter 按键读取有效参数。
+  rpc GetEffectiveParameter(ParameterLookup) returns (SettingParameter);
 }

@@ -15,9 +15,18 @@ func Scoped(action string) bool {
 	return false
 }
 
-// System 设备服务的全局配置权限不自动授予任何单机动作。
+// System 全局管理动作不自动授予任何单机权限。
 func System(action string) bool {
 	switch action {
+	case "platform_dict.read", "platform_dict.write", "platform_config.read",
+		"platform_config.write", "platform_file.read", "platform_file.category",
+		"platform_file.upload", "platform_file.download", "platform_file.delete",
+		"platform_file.all", "platform_job.read", "platform_job.write",
+		"platform_job.run", "platform_job_log.read", "platform_retention.manage",
+		"platform_login.read", "platform_operation.read", "platform_monitor.read",
+		"platform_notice.read", "platform_notice.write", "platform_notice.publish",
+		"platform_inbox.read", "platform_inbox.mark":
+		return true
 	case "device_catalog.read", "device_catalog.write", "location_policy.read", "location_policy.write", "firmware.read", "firmware.write",
 		"rhythm.read", "rhythm.write", "rhythm.publish", "rhythm.refresh",
 		"rhythm_legacy.read", "rhythm_legacy.write", "rhythm_media.read", "rhythm_media.write":
