@@ -1,0 +1,268 @@
+/* 账号表格与可关闭的宽屏资料面板共用工作区的滚动位置。 */
+.id-page.users-directory {
+  gap: 0;
+  min-height: 100%;
+}
+
+@media (min-width: 1180px) {
+  .users-directory:has(> .users-inspector) {
+    grid-template-columns: minmax(0, 1fr) clamp(350px, 28.6vw, 460px);
+    align-items: start;
+  }
+}
+
+.users-table .users-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  text-align: left;
+}
+.users-table .users-trigger strong,
+.users-table .users-login {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+.users-table .users-trigger strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.users-table .users-trigger[aria-pressed="true"] strong {
+  color: var(--active);
+  font-weight: 600;
+}
+.users-monogram {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 35px;
+  width: 35px;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1;
+  color: #3560c6;
+  background: #e6eeff;
+}
+.users-monogram[data-tone="1"] {
+  color: #0e8077;
+  background: #daf3ec;
+}
+.users-monogram[data-tone="2"] {
+  color: #bd5624;
+  background: #ffe8db;
+}
+.users-monogram[data-tone="3"] {
+  color: #7950bf;
+  background: #ece5fc;
+}
+.users-monogram[data-tone="4"] {
+  color: #416386;
+  background: #e7eff6;
+}
+.users-monogram[data-tone="5"] {
+  color: #b43e72;
+  background: #fce2eb;
+}
+.users-monogram[data-tone="6"] {
+  color: #1075ba;
+  background: #e1f2ff;
+}
+.users-monogram[data-tone="7"] {
+  color: #96632b;
+  background: #faedd6;
+}
+.users-monogram[data-tone="8"] {
+  color: #197a50;
+  background: #dff0e6;
+}
+.dark .users-monogram:not([data-active="true"]) {
+  filter: brightness(0.88) saturate(1.18);
+}
+.users-monogram[data-active="true"] {
+  color: white;
+  background: linear-gradient(145deg, #4ba8ff, #155bea);
+}
+.users-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.users-verified svg,
+.users-arrow {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.6;
+}
+.users-verified[data-verified="true"] svg {
+  color: light-dark(#03966e, #55e3c2);
+}
+.users-arrow {
+  color: color-mix(in srgb, var(--secondary) 65%, transparent);
+}
+.users-table tr:is(:hover, [aria-selected="true"]) .users-arrow {
+  color: var(--active);
+}
+
+/* 六列宽度按可用空间分配。长账号只在单元格内截断，资料出现后行高和纵向锚点不变。 */
+.users-table .id-table {
+  table-layout: fixed;
+  min-width: 640px;
+}
+.users-table .id-table th {
+  height: 41px;
+}
+.users-table .id-table th:nth-child(1) {
+  width: 26%;
+}
+.users-table .id-table th:nth-child(2) {
+  width: 20%;
+}
+.users-table .id-table th:nth-child(3) {
+  width: 19%;
+}
+.users-table .id-table th:nth-child(4) {
+  width: 15%;
+}
+.users-table .id-table th:nth-child(5) {
+  width: 13%;
+}
+.users-table .id-table :is(th, td) {
+  white-space: nowrap;
+  padding-block: 0;
+  padding-inline: 15px 4px;
+}
+.users-table .id-table td {
+  height: 59px;
+  position: static;
+}
+.users-table .id-table :is(th, td):last-child {
+  padding-inline: 5px;
+}
+.users-table .id-table .users-trigger {
+  position: static;
+  max-width: 100%;
+}
+.users-table .id-table .users-login {
+  max-width: 100%;
+}
+.users-table .id-table tbody tr:has(.users-trigger) {
+  position: relative;
+  cursor: pointer;
+}
+.users-table .id-table .users-trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.users-table .users-trigger:focus-visible::after {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.users-table .users-trigger:focus-visible {
+  outline: none;
+}
+.users-table .id-table tbody tr:has(.users-trigger:disabled) {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+@media (min-width: 1180px) {
+  .users-table .id-table {
+    min-width: 0;
+  }
+  .users-table .id-table-wrap {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+    background: none;
+  }
+  .users-table .id-table tbody tr[aria-selected="true"],
+  .users-table .id-table tbody tr[aria-selected="true"] > td {
+    color: light-dark(#2054a1, #b6daff);
+    background: transparent;
+    box-shadow: none;
+    border-color: transparent;
+  }
+  /* 高亮和连接线跟随同一编号，只变换合成层位置，不逐帧测量或更改表格几何。 */
+  .users-table .id-table-wrap:has(tr[aria-selected="true"])::before,
+  .users-directory:has(> .users-inspector) .id-table-wrap:has(tr[aria-selected="true"])::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    top: 41px;
+    height: 59px;
+    transform: translateY(calc(var(--users-index) * 100%));
+  }
+  .users-table .id-table-wrap:has(tr[aria-selected="true"])::before {
+    z-index: -1;
+    inset-inline: 0;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px light-dark(#bedaff, #28558b);
+    background:
+      linear-gradient(#287cff, #287cff) left center / 3px 43px no-repeat,
+      linear-gradient(93deg, light-dark(#e4f0ff, #173964), light-dark(#eff6ff, #17314f));
+  }
+  .users-directory:has(> .users-inspector) .id-table-wrap:has(tr[aria-selected="true"])::after {
+    left: 100%;
+    width: calc(var(--page-pad) + 6px);
+    background:
+      radial-gradient(
+        circle at var(--page-pad) center,
+        #4c91ff 2px,
+        #5f9bff28 3px 6px,
+        transparent 7px
+      ),
+      linear-gradient(90deg, #4584f5, light-dark(#c5dbff, #26508a)) left center / var(--page-pad)
+      1px no-repeat;
+  }
+}
+@media (min-width: 1180px) and (max-width: 1340px) {
+  .users-table .id-table :is(th, td):not(:first-child) {
+    padding-inline: 4px;
+  }
+  .users-table .id-table td {
+    font-size: 13px;
+  }
+  .users-table .users-trigger {
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .users-table .id-table-wrap::before,
+  .users-table .id-table-wrap::after {
+    transition: transform 0.32s cubic-bezier(0.22, 0.91, 0.28, 1.045);
+  }
+  .users-monogram,
+  .users-arrow {
+    transition: transform 0.18s ease-out;
+  }
+  .users-table tr:hover .users-monogram {
+    transform: scale(1.075);
+  }
+  .users-table tr[aria-selected="true"] .users-arrow {
+    transform: translateX(3px);
+  }
+  .users-table .users-monogram[data-active="true"] {
+    animation: users-select-avatar 0.32s ease-out;
+  }
+}
+@keyframes users-select-avatar {
+  0% {
+    transform: scale(0.94);
+  }
+  45% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 5px #287cff1a;
+  }
+}

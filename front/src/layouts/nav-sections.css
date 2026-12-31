@@ -1,0 +1,73 @@
+/* 标题整行都可点击，箭头不额外占一个键盘焦点。 */
+.nav-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 18px;
+  margin: 26px 0 10px;
+  padding: 0 11px;
+  border-radius: 7px;
+  color: var(--rail-hint);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.nav-section-toggle:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+  color: var(--rail-focus);
+}
+.nav-section-toggle:focus-visible {
+  outline-offset: -2px;
+}
+.nav-section-toggle svg {
+  stroke-width: 2;
+  transition: transform 160ms ease-out;
+}
+.nav-section-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.nav-section:has(a[data-status="active"]) .nav-section-toggle[aria-expanded="false"] {
+  color: var(--active);
+}
+
+/* 网格行随实际内容高度伸缩，可以在过渡中途反向操作。 */
+.nav-section-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 170ms cubic-bezier(0.2, 0.75, 0.3, 1),
+    opacity 130ms;
+}
+.nav-section-body[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.nav-section-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-height: 0;
+  gap: 3px;
+  overflow: hidden;
+}
+.nav-section-items a:focus-visible {
+  outline-offset: -3px;
+}
+.drawer .nav-section-toggle {
+  min-height: 40px;
+}
+.drawer .nav-section-items a {
+  min-height: 40px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-section-toggle,
+  .nav-section-toggle svg,
+  .nav-section-body {
+    transition: none;
+  }
+}

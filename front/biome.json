@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "files": { "includes": ["**", "!!dist", "!!test-results", "!!playwright-report"] },
+  "css": { "parser": { "tailwindDirectives": true } }
+}

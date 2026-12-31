@@ -1,0 +1,153 @@
+// GroupAdminListGroupsRequest 查询用户组树及直属人数的参数。
+type GroupAdminListGroupsRequest {
+    Client string `form:"client"` // web 或 mini
+}
+
+// GroupAdminCreateGroupRequest 创建用户组的参数。
+type GroupAdminCreateGroupRequest {
+    Client string `json:"client"` // web 或 mini
+    ParentId *string `json:"parentId"` // 空字符串表示根组，其他值为十进制 ID
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+}
+
+// GroupAdminUpdateGroupRequest 修改用户组和父级的参数。
+type GroupAdminUpdateGroupRequest {
+    Client string `json:"client"` // web 或 mini
+    Id string `path:"id" json:"-"`
+    ParentId *string `json:"parentId"` // 空字符串表示根组，其他值为十进制 ID
+    Code string `json:"code"`
+    Name string `json:"name"`
+}
+
+// GroupAdminSetGroupStatusRequest 启停用户组的参数。
+type GroupAdminSetGroupStatusRequest {
+    Client string `json:"client"` // web 或 mini
+    Id string `path:"id" json:"-"`
+    Enabled *bool `json:"enabled"`
+}
+
+// GroupAdminListGroupMembersRequest 查询用户组直属成员的参数。
+type GroupAdminListGroupMembersRequest {
+    Client string `form:"client"` // web 或 mini
+    Id string `path:"id"`
+}
+
+// GroupAdminReplaceGroupMembersRequest 全量替换用户组成员的参数。
+type GroupAdminReplaceGroupMembersRequest {
+    Client string `json:"client"` // web 或 mini
+    Id string `path:"id" json:"-"`
+    UserIds []string `json:"userIds"` // 显式空数组移除全部成员
+}
+
+// GroupAdminItem 组节点及直属人数。
+type GroupAdminItem {
+    Id string `json:"id"`
+    Client string `json:"client"` // web 或 mini
+    ParentId string `json:"parentId"` // 空字符串表示根组，其他值为十进制 ID
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled bool `json:"enabled"`
+    MemberCount int64 `json:"memberCount"`
+}
+
+// GroupAdminList 按父级关联的组列表。
+type GroupAdminList {
+    Items []GroupAdminItem `json:"items"`
+}
+
+// GroupAdminMembers 直属成员的账号编号。
+type GroupAdminMembers {
+    UserIds []string `json:"userIds"` // 显式空数组移除全部成员
+}
+
+// GroupAdminResult 变更后的组编号。
+type GroupAdminResult {
+    Id string `json:"id"`
+}
+
+// GroupAdminListResponse 返回组列表。
+type GroupAdminListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data GroupAdminList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// GroupAdminMembersResponse 返回组成员。
+type GroupAdminMembersResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data GroupAdminMembers `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// GroupAdminResultResponse 返回组变更结果。
+type GroupAdminResultResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data GroupAdminResult `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: groupadmin
+    authType: Bearer
+    tags: "身份与权限"
+)
+service gateway-api {
+    @doc (
+        summary: "查询用户组树及直属人数"
+        description: "需要 group.read 权限，管理小程序端还需 mini.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListGroups
+    get /api/v1/identity/groups (GroupAdminListGroupsRequest) returns (GroupAdminListResponse)
+
+    @doc (
+        summary: "创建用户组"
+        description: "需要 group.create 权限，管理小程序端还需 mini.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateGroup
+    post /api/v1/identity/groups (GroupAdminCreateGroupRequest) returns (GroupAdminResultResponse)
+
+    @doc (
+        summary: "修改用户组和父级"
+        description: "需要 group.update 权限，管理小程序端还需 mini.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateGroup
+    put /api/v1/identity/groups/:id (GroupAdminUpdateGroupRequest) returns (GroupAdminResultResponse)
+
+    @doc (
+        summary: "启停用户组"
+        description: "需要 group.status 权限，管理小程序端还需 mini.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetGroupStatus
+    put /api/v1/identity/groups/:id/status (GroupAdminSetGroupStatusRequest) returns (GroupAdminResultResponse)
+
+    @doc (
+        summary: "查询用户组直属成员"
+        description: "需要 group.read 权限，管理小程序端还需 mini.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListGroupMembers
+    get /api/v1/identity/groups/:id/members (GroupAdminListGroupMembersRequest) returns (GroupAdminMembersResponse)
+
+    @doc (
+        summary: "全量替换用户组成员"
+        description: "需要 group.members 权限，管理小程序端还需 mini.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceGroupMembers
+    put /api/v1/identity/groups/:id/members (GroupAdminReplaceGroupMembersRequest) returns (GroupAdminResultResponse)
+}

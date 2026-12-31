@@ -1,6 +1,62 @@
 Name: identity
 Mode: dev
 ListenOn: 127.0.0.1:18101
+Middlewares:
+  StatConf:
+    # 请求中含密码或令牌，普通统计和慢日志均不记录正文。
+    IgnoreContentMethods:
+      - /identity.Identity/Login
+      - /identity.Identity/Register
+      - /identity.Identity/CreateCaptcha
+      - /identity.Identity/Restore
+      - /identity.Identity/Authenticate
+      - /identity.Identity/Logout
+      - /identity.Identity/ListUsers
+      - /identity.Identity/GetUser
+      - /identity.Identity/CreateUser
+      - /identity.Identity/UpdateUser
+      - /identity.Identity/SetUserStatus
+      - /identity.Identity/ApproveUser
+      - /identity.Identity/ResetUserPassword
+      - /identity.Identity/ListGroups
+      - /identity.Identity/CreateGroup
+      - /identity.Identity/UpdateGroup
+      - /identity.Identity/SetGroupStatus
+      - /identity.Identity/ListGroupMembers
+      - /identity.Identity/ReplaceGroupMembers
+      - /identity.Identity/ListRoles
+      - /identity.Identity/CreateRole
+      - /identity.Identity/UpdateRole
+      - /identity.Identity/SetRoleStatus
+      - /identity.Identity/DeleteRole
+      - /identity.Identity/ListUserRoles
+      - /identity.Identity/ReplaceUserRoles
+      - /identity.Identity/ListGroupRoles
+      - /identity.Identity/ReplaceGroupRoles
+      - /identity.Identity/ListMenus
+      - /identity.Identity/CreateMenu
+      - /identity.Identity/UpdateMenu
+      - /identity.Identity/SetMenuStatus
+      - /identity.Identity/ListPermissions
+      - /identity.Identity/CreatePermission
+      - /identity.Identity/UpdatePermission
+      - /identity.Identity/SetPermissionStatus
+      - /identity.Identity/GetRolePermissions
+      - /identity.Identity/ReplaceRolePermissions
+      - /identity.Identity/GetRoleMenus
+      - /identity.Identity/ReplaceRoleMenus
+      - /identity.Identity/GetMenuPermissions
+      - /identity.Identity/ReplaceMenuPermissions
+      - /identity.Identity/GetRoleDeviceScope
+      - /identity.Identity/ReplaceRoleDeviceScope
+      - /identity.Identity/GetRoleFields
+      - /identity.Identity/ReplaceRoleFields
+      - /identity.Identity/PreviewPermission
+      - /identity.Identity/GetGrantScope
+      - /identity.Identity/GetAvatar
+      - /identity.Identity/ResolveAvatar
+      - /identity.Identity/SetAvatar
+      - /identity.Identity/RemoveAvatar
 Log:
   Mode: file
   Encoding: json

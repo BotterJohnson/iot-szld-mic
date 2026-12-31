@@ -81,9 +81,154 @@ def row_names(name, code):
     return code
 
 
+# goctl 1.11 只给主状态写 schema。仅补齐契约已有的探活响应，公开和内部各用自己的类型。
+def complete_health_responses(spec):
+    for item in spec["paths"].values():
+        responses = item.get("get", {}).get("responses", {})
+        schema = responses.get("200", {}).get("schema", {})
+        if schema.get("$ref") not in ("#/definitions/InternalStatus", "#/definitions/OpenStatus"):
+            continue
+        for status in ("200", "503"):
+            if status not in responses:
+                continue
+            response = responses[status]
+            if response.setdefault("schema", schema) != schema:
+                continue
+            ready = status == "200"
+            response.setdefault("examples", {"application/json": {
+                "code": 0 if ready else 503,
+                "message": "OK" if ready else response["description"],
+                "ready": ready,
+                "traceId": "0123456789abcdef0123456789abcdef",
+            }})
+
+
+# goctl 1.11 忽略 header 的必填标记，也不生成 Set-Cookie，只补会话契约已有的操作。
+def complete_session_docs(spec):
+    # 请求由 encoding/json/v2 严格解码，不能在生成的请求字段标签里写 example=。
+    for request in ("LoginRequest", "RegisterRequest"):
+        fields = spec.get("definitions", {}).get(request, {}).get("properties", {})
+        password = "REDACTED-DEMO" if request == "RegisterRequest" else "REDACTED"
+        for name, example in (("username", "demo"), ("password", password), ("confirmPassword", password)):
+            if name in fields:
+                fields[name].setdefault("example", example)
+        if "challengeId" in fields and "points" in fields:
+            fields["challengeId"]["example"] = "demo-challenge"
+            fields["points"].update(minItems=3, maxItems=3, example=[
+                {"x": 45, "y": 100}, {"x": 251, "y": 196}, {"x": 152, "y": 105}])
+    for item in spec["paths"].values():
+        operation = item.get("post", {})
+        success = operation.get("responses", {}).get("200", {})
+        name = operation.get("operationId")
+        if name not in ("authLogin", "authRestore", "authLogout"):
+            continue
+        for param in operation.get("parameters", []):
+            if param.get("in") == "header" and param["name"] == "Cookie":
+                param["required"] = True
+        # 恢复仅使用请求 Cookie，避免迟到的响应覆盖其他标签页刚建立的会话。
+        if name == "authRestore":
+            continue
+        action = "清除" if name == "authLogout" else "设置"
+        success.setdefault("headers", {})["Set-Cookie"] = {
+            "type": "string", "description": action+" HttpOnly 的 iot_session。"}
+
+
+# 从管理端成功响应提取公共字段，只补已有错误状态。Swagger 2.0 用 x-nullable 和示例说明空数据。
+def complete_business_errors(spec):
+    for path, item in spec["paths"].items():
+        media = path == "/media/avatars/{token}"
+        if not path.startswith("/api/v1/") and not media:
+            continue
+        for method, operation in item.items():
+            if not isinstance(operation, dict):
+                continue
+            responses = operation.get("responses", {})
+            ref = responses.get("200", {}).get("schema", {}).get("$ref", "")
+            if media and method == "get" and "200" in responses and "image/jpeg" in operation.get("produces", []):
+                # 资源成功响应是原图，错误仍使用头像业务的公共 JSON 结构。
+                responses["200"]["schema"] = {"type": "file"}
+                ref = "#/definitions/AvatarLinkResponse"
+            result = spec.get("definitions", {}).get(ref.removeprefix("#/definitions/"), {})
+            fields = result.get("properties", {})
+            if set(fields) != {"code", "message", "data", "traceId"}:
+                continue
+            for status, response in responses.items():
+                # MaxBytesHandler 在业务处理前直接写 413，无 JSON 正文。
+                if status == "413" and "multipart/form-data" in operation.get("consumes", []):
+                    continue
+                if not re.fullmatch("[45][0-9]{2}", status) or "schema" in response:
+                    continue
+                spec["definitions"].setdefault("BusinessError", {
+                    "type": "object", "required": list(fields),
+                    "properties": {
+                        "code": {"type": fields["code"]["type"]},
+                        "message": {"type": fields["message"]["type"]},
+                        "traceId": fields["traceId"],
+                        "data": {"type": "object", "x-nullable": True, "description": "失败时固定为 null。"},
+                    },
+                })
+                response["schema"] = {"$ref": "#/definitions/BusinessError"}
+                response.setdefault("examples", {"application/json": {
+                    "code": int(status), "message": response["description"], "data": None,
+                    "traceId": "0123456789abcdef0123456789abcdef",
+                }})
+
+
+# goctl 既生成定义又在引用处内联属性，两处的必填清单必须相同。
+def correct_required(schema, name, optional):
+    if "required" in schema and optional.get(name):
+        required = [key for key in schema["required"] if key not in optional[name]]
+        if required:
+            schema["required"] = required
+        else:
+            del schema["required"]
+    for prop in schema.get("properties", {}).values():
+        if "$ref" in prop:
+            correct_required(prop, prop.get("$ref", "").removeprefix("#/definitions/"), optional)
+
+
+# 头像读取直接使用契约的 JSON 链接响应，仅需校正上传文件和查询参数。
+def complete_avatar_docs(item):
+    upload = item.get("post", {})
+    for param in upload.get("parameters", []):
+        if param["in"] == "formData" and param["name"] == "file":
+            upload["consumes"] = ["multipart/form-data"]
+            param["type"] = "file"
+            param.pop("items", None)
+        if param["name"] == "client":
+            param["in"] = "query"
+
+
+# goctl 1.11 不识别 omitempty，且把 DELETE 的查询参数当成表单。只校正管理契约中已生成的字段。
+def complete_identity_docs(spec):
+    optional = {}
+    for source in (ROOT/"api/desc/identity").glob("*.api"):
+        # 管理端将选填 JSON 字段显式标为 omitempty，指针本身不表示可省略。
+        for name, body in re.findall(r"(?ms)^type\s+(\w+)\s*\{(.*?)^\}", source.read_text(encoding="utf-8")):
+            optional[name] = set(re.findall(r'json:"(\w+),omitempty"', body))
+    for name, schema in spec.get("definitions", {}).items():
+        correct_required(schema, name, optional)
+    for path, item in spec["paths"].items():
+        if path in ("/api/v1/account/avatar", "/api/v1/identity/users/{id}/avatar"):
+            complete_avatar_docs(item)
+        if not path.startswith("/api/v1/identity/"):
+            continue
+        for method in ("get", "delete"):
+            for param in item.get(method, {}).get("parameters", []):
+                if method == "delete" and param["in"] == "formData":
+                    param["in"] = "query"
+                if param["in"] == "query" and "default" in param:
+                    param.pop("required", None)
+
+
 # 仅在契约内容变化时更新文档，忽略 goctl 每次写入的生成时间。
 def save_spec(path, data):
     current = json.loads(data)
+    complete_health_responses(current)
+    complete_session_docs(current)
+    complete_identity_docs(current)
+    complete_business_errors(current)
+    data = json.dumps(current, ensure_ascii=False, indent=2).encode("utf-8")
     current.pop("x-date", None)
     if path.exists():
         old = json.loads(path.read_bytes())

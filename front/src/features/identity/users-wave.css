@@ -1,0 +1,58 @@
+.users-wave-banner {
+  --wave-crest: #3898ee;
+  height: 149px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 92% 90%, #b7e5ff, transparent 71%),
+    linear-gradient(112deg, #f0f7ff, #cce6ff);
+  color: #183957;
+  box-shadow: inset 0 -1px #0f69c00c;
+}
+.dark .users-wave-banner {
+  --wave-crest: #57d4ff;
+  color: #e3eeff;
+  background:
+    radial-gradient(ellipse at 92% 84%, #17559e, transparent 72%),
+    linear-gradient(125deg, #132440, #103669);
+}
+.users-wave,
+.users-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.users-glint {
+  opacity: 0;
+  width: 33%;
+  background: linear-gradient(115deg, transparent 10%, #ffffff48 37%, #fff 56%, transparent 88%);
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .users-glint {
+    animation: users-shine 570ms ease-out;
+  }
+  .users-wave {
+    animation: users-drift 680ms cubic-bezier(0.18, 0.86, 0.28, 1);
+  }
+}
+@keyframes users-shine {
+  from {
+    transform: translateX(-105%);
+  }
+  42% {
+    opacity: 0.94;
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+@keyframes users-drift {
+  from {
+    transform: translateY(4px) scale(1.12);
+  }
+}

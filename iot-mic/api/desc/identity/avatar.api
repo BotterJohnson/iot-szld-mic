@@ -1,0 +1,139 @@
+// UserAvatarRequest 指定管理员读取或删除头像的目标账号。
+type UserAvatarRequest {
+    Id string `path:"id"` // 有符号十进制账号编号
+    Client string `form:"client,options=web|mini"` // 查询参数
+}
+
+// AvatarUploadRequest 只允许一个名为 file 的图片文件。
+type AvatarUploadRequest {
+    File []byte `form:"file"` // JPEG、PNG 或 WebP，最大 5 MiB
+}
+
+// UserAvatarUploadRequest 从路径与查询参数确定账号，表单只传头像文件。
+type UserAvatarUploadRequest {
+    Id string `path:"id"` // 有符号十进制账号编号
+    Client string `form:"client,options=web|mini"` // 查询参数
+    File []byte `form:"file"` // JPEG、PNG 或 WebP，最大 5 MiB
+}
+
+// AvatarLinkData 说明头像是否已设置，并在有公开读取地址时返回该地址。
+type AvatarLinkData {
+    HasAvatar bool `json:"hasAvatar"`
+    AvatarUrl string `json:"avatarUrl"` // 随机长期地址，替换或移除后失效，历史私有头像未重传时为空串
+    AvatarExpiresAt int64 `json:"avatarExpiresAt"` // 兼容字段，固定为 0
+}
+
+// AvatarLinkResponse 返回头像读取或上传后的链接及请求追踪号。
+type AvatarLinkResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data AvatarLinkData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// AvatarData 仅告知移除后是否仍设置头像。
+type AvatarData {
+    HasAvatar bool `json:"hasAvatar"`
+}
+
+// AvatarResponse 保留移除头像的结果和请求追踪号。
+type AvatarResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data AvatarData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: avataradmin
+    authType: Bearer
+    tags: "头像"
+)
+service gateway-api {
+    @doc (
+        summary: "获取我的头像链接"
+        description: "需要 account.view。返回头像长期地址，历史私有头像仅返回已设置标记和空地址，无头像返回 404。"
+        schemes: "http"
+        produces: "application/json"
+        responses: "200-头像链接<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetMyAvatar
+    get /api/v1/account/avatar returns (AvatarLinkResponse)
+
+    @doc (
+        summary: "移除我的头像"
+        description: "使用本人有效会话，需要 account.view，不接收其他账号编号。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler RemoveMyAvatar
+    delete /api/v1/account/avatar returns (AvatarResponse)
+
+    @doc (
+        summary: "获取指定账号的头像链接"
+        description: "需要 user.read，管理小程序账号还需 mini.manage。返回头像长期地址，历史私有头像仅返回已设置标记和空地址，无头像返回 404。"
+        schemes: "http"
+        produces: "application/json"
+        responses: "200-头像链接<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetUserAvatar
+    get /api/v1/identity/users/:id/avatar (UserAvatarRequest) returns (AvatarLinkResponse)
+
+    @doc (
+        summary: "移除指定账号的头像"
+        description: "需要 user.update，管理小程序账号还需 mini.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler RemoveUserAvatar
+    delete /api/v1/identity/users/:id/avatar (UserAvatarRequest) returns (AvatarResponse)
+}
+
+// 仅上传允许最多 6 MiB 请求体，为 5 MiB 图片和表单头留出空间。
+@server (
+    group: avataradmin
+    authType: Bearer
+    tags: "头像"
+    maxBytes: 6291456
+    timeout: 15s
+)
+service gateway-api {
+    @doc (
+        summary: "上传我的头像"
+        description: "需要 account.view。multipart/form-data 只接收一个 file 文件，JPEG、PNG 或 WebP，最大 5 MiB。成功后返回新地址并使旧地址失效。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>413-请求体超过 6 MiB<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetMyAvatar
+    post /api/v1/account/avatar (AvatarUploadRequest) returns (AvatarLinkResponse)
+
+    @doc (
+        summary: "上传指定账号的头像"
+        description: "需要 user.update，管理小程序账号还需 mini.manage。client 放在查询参数中。multipart/form-data 只接收一个 file 文件，JPEG、PNG 或 WebP，最大 5 MiB。成功后返回新地址并使旧地址失效。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>413-请求体超过 6 MiB<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetUserAvatar
+    post /api/v1/identity/users/:id/avatar (UserAvatarUploadRequest) returns (AvatarLinkResponse)
+}
+
+// AvatarMediaRequest 仅接受头像地址中的随机令牌。
+type AvatarMediaRequest {
+    Token string `path:"token"` // 64 位小写十六进制字符
+}
+
+@server (
+    group: avatarmedia
+    tags: "头像"
+)
+service gateway-api {
+    @doc (
+        summary: "凭头像链接读取图片"
+        description: "持有当前有效地址即可读取图片，无需 Bearer。替换或移除后旧地址立即失效。令牌无效、链接已失效或带查询参数均返回 404。错误使用 JSON。"
+        schemes: "http"
+        produces: "image/jpeg,image/png,image/webp,application/json"
+        responses: "200-头像图片<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReadAvatarMedia
+    get /media/avatars/:token (AvatarMediaRequest)
+}

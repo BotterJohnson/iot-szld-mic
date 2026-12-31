@@ -1,15 +1,26 @@
 syntax = "v1"
 
 info (
-	title:          "设备云管理平台 API"
-	version:        "v1"
-	schemes:        "http"
-	host:           "127.0.0.1:18080"
-	useDefinitions: true
+	title:                       "设备云管理平台 API"
+	version:                     "v1"
+	schemes:                     "http"
+	host:                        "127.0.0.1:18080"
+	useDefinitions:              true
+	securityDefinitionsFromJson: `{"Bearer":{"type":"apiKey","name":"Authorization","in":"header","description":"填写 Bearer 和一个空格，再填写访问令牌。"}}`
 )
 
 import (
 	"identity/identity.api"
+	"identity/auth.api"
+	"identity/avatar.api"
+	"identity/users.api"
+	"identity/groups.api"
+	"identity/roles.api"
+	"identity/menus.api"
+	"identity/grants.api"
+	"identity/preview.api"
+	"identity/devices.api"
+	"identity/operations.api"
 	"device/device.api"
 	"rhythm/rhythm.api"
 	"platform/platform.api"

@@ -1,0 +1,197 @@
+// RoleAdminListRequest 分页查询角色。
+type RoleAdminListRequest {
+    Client string `form:"client"` // web 或 mini
+    Page *int `form:"page,optional"` // 默认 1
+    PageSize *int `form:"pageSize,optional"` // 默认 20，最多 100
+}
+
+// RoleAdminCreateRequest 创建角色。
+type RoleAdminCreateRequest {
+    Client string `json:"client"` // web 或 mini
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description *string `json:"description,omitempty"` // 空串清除说明，修改时省略保留原值
+    Enabled *bool `json:"enabled"`
+}
+
+// RoleAdminUpdateRequest 更新角色基本信息。
+type RoleAdminUpdateRequest {
+    Id string `path:"id" json:"-"`
+    Client string `json:"client"` // web 或 mini
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description *string `json:"description,omitempty"` // 空串清除说明，修改时省略保留原值
+}
+
+// RoleAdminStatusRequest 指定角色是否启用。
+type RoleAdminStatusRequest {
+    Id string `path:"id" json:"-"`
+    Client string `json:"client"` // web 或 mini
+    Enabled *bool `json:"enabled"`
+}
+
+// RoleAdminTargetRequest 按入口及有符号十进制编号指定目标。
+type RoleAdminTargetRequest {
+    Id string `path:"id"`
+    Client string `form:"client"` // web 或 mini
+}
+
+// RoleAdminReplaceRequest 全量替换直接角色。
+type RoleAdminReplaceRequest {
+    Id string `path:"id" json:"-"`
+    Client string `json:"client"` // web 或 mini
+    RoleIds []string `json:"roleIds"` // 显式空数组清空直接绑定，最多 100 个
+}
+
+// RoleAdminItem 角色基础信息。
+type RoleAdminItem {
+    Id string `json:"id"`
+    Client string `json:"client"` // web 或 mini
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Description *string `json:"description,omitempty"`
+    Enabled bool `json:"enabled"`
+    DeviceScope string `json:"deviceScope"`
+}
+
+// RoleAdminList 角色分页结果。
+type RoleAdminList {
+    Items []RoleAdminItem `json:"items"`
+    Total int64 `json:"total"`
+}
+
+// RoleAdminSource 用户角色的组来源，包括已停用的组。
+type RoleAdminSource {
+    GroupId string `json:"groupId"`
+    GroupName string `json:"groupName"`
+    Enabled bool `json:"enabled"`
+}
+
+// RoleAdminBinding 合并相同角色的直接绑定和组来源。
+type RoleAdminBinding {
+    Role RoleAdminItem `json:"role"`
+    Direct bool `json:"direct"`
+    Groups []RoleAdminSource `json:"groups"`
+}
+
+// RoleAdminBindings 按角色去重的授权来源。
+type RoleAdminBindings {
+    Items []RoleAdminBinding `json:"items"`
+}
+
+// RoleAdminResult 变更目标编号。
+type RoleAdminResult {
+    Id string `json:"id"`
+}
+
+// RoleAdminListResponse 返回角色列表。
+type RoleAdminListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RoleAdminList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RoleAdminBindingsResponse 返回角色绑定及来源。
+type RoleAdminBindingsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RoleAdminBindings `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RoleAdminResultResponse 返回变更结果。
+type RoleAdminResultResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RoleAdminResult `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: roleadmin
+    authType: Bearer
+    tags: "身份与权限"
+)
+service gateway-api {
+    @doc (
+        summary: "按入口分页查询角色"
+        description: "需要 role.read 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListRoles
+    get /api/v1/identity/roles (RoleAdminListRequest) returns (RoleAdminListResponse)
+
+    @doc (
+        summary: "创建角色，设备范围默认为 none"
+        description: "需要 role.create 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateRole
+    post /api/v1/identity/roles (RoleAdminCreateRequest) returns (RoleAdminResultResponse)
+
+    @doc (
+        summary: "修改角色编码、名称及说明"
+        description: "需要 role.update 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateRole
+    put /api/v1/identity/roles/:id (RoleAdminUpdateRequest) returns (RoleAdminResultResponse)
+
+    @doc (
+        summary: "启停角色"
+        description: "需要 role.status 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetRoleStatus
+    put /api/v1/identity/roles/:id/status (RoleAdminStatusRequest) returns (RoleAdminResultResponse)
+
+    @doc (
+        summary: "删除无关联的角色"
+        description: "需要 role.delete 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler DeleteRole
+    delete /api/v1/identity/roles/:id (RoleAdminTargetRequest) returns (RoleAdminResultResponse)
+
+    @doc (
+        summary: "查询用户的直接角色和各组授权来源"
+        description: "需要 role.read 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListUserRoles
+    get /api/v1/identity/users/:id/roles (RoleAdminTargetRequest) returns (RoleAdminBindingsResponse)
+
+    @doc (
+        summary: "全量替换用户直接角色，保留组授权"
+        description: "需要 role.assign 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceUserRoles
+    put /api/v1/identity/users/:id/roles (RoleAdminReplaceRequest) returns (RoleAdminResultResponse)
+
+    @doc (
+        summary: "查询组的直接角色"
+        description: "需要 role.read 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListGroupRoles
+    get /api/v1/identity/groups/:id/roles (RoleAdminTargetRequest) returns (RoleAdminBindingsResponse)
+
+    @doc (
+        summary: "全量替换组角色，保留用户直授"
+        description: "需要 role.assign 权限，管理小程序端还需 mini.manage 权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceGroupRoles
+    put /api/v1/identity/groups/:id/roles (RoleAdminReplaceRequest) returns (RoleAdminResultResponse)
+}

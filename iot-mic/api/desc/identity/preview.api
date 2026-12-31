@@ -1,0 +1,66 @@
+// PreviewPermissionRequest 指定目标账号及待核验动作，操作者只能来自已认证的会话。
+type PreviewPermissionRequest {
+    Client string `json:"client"` // 账号入口 web 或 mini
+    UserId string `json:"userId"` // 有符号十进制用户编号
+    Action string `json:"action"` // 目标端的权限编码
+    DeviceId *string `json:"deviceId,omitempty"` // 设备动作必传，编号可以为零或负数
+    WriteFields []string `json:"writeFields"` // 本次写入的全部字段，无写入时传空数组
+}
+
+// PreviewRoleSource 保留直接授权和每个启用组的授权来源。
+type PreviewRoleSource {
+    Kind string `json:"kind"` // direct 或 group
+    GroupId *string `json:"groupId,omitempty"` // 仅组授权提供
+    GroupName *string `json:"groupName,omitempty"` // 仅组授权提供
+}
+
+// PreviewField 表示单个角色的字段权限，未配置的字段默认隐藏。
+type PreviewField {
+    Code string `json:"code"` // 设备字段编码
+    AccessLevel string `json:"accessLevel"` // read 或 write
+}
+
+// PreviewRole 说明一个有效角色是否独立满足动作、设备范围及全部写入字段。
+type PreviewRole {
+    RoleId string `json:"roleId"` // 有符号十进制角色编号
+    RoleCode string `json:"roleCode"` // 角色编码
+    Sources []PreviewRoleSource `json:"sources"` // 授权来源
+    DeviceScope string `json:"deviceScope"` // none、selected 或 all
+    ActionMatched bool `json:"actionMatched"` // 是否拥有启用的动作权限
+    ScopeMatched bool `json:"scopeMatched"` // 普通系统动作不要求设备范围
+    Fields []PreviewField `json:"fields"` // 该角色的设备字段规则
+    Matched bool `json:"matched"` // 单一角色能否满足本次请求
+}
+
+// PreviewPermissionData 返回判定结果、拒绝原因和每个角色的判定依据。
+type PreviewPermissionData {
+    Allowed bool `json:"allowed"` // 是否允许
+    ReasonCode string `json:"reasonCode"` // 判定原因编码
+    Roles []PreviewRole `json:"roles"` // 逐角色的说明
+    ReadableFields []string `json:"readableFields"` // 可读的设备字段
+    WritableFields []string `json:"writableFields"` // 单项可写，组合写入仍须同一角色覆盖
+}
+
+// PreviewPermissionResponse 区分预览成功但动作被拒和预览接口调用失败。
+type PreviewPermissionResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PreviewPermissionData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: previewadmin
+    authType: Bearer
+    tags: "身份与权限"
+)
+service gateway-api {
+    @doc (
+        summary: "预览用户实际权限"
+        description: "需要 permission.preview 权限，小程序账号还需 mini.manage。按目标账号入口校验有效角色和授权来源，设备范围及全部写入字段必须由同一角色满足。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler PreviewPermission
+    post /api/v1/identity/permission-preview (PreviewPermissionRequest) returns (PreviewPermissionResponse)
+}

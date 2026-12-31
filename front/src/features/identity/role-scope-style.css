@@ -1,0 +1,73 @@
+.scope-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  min-width: 0;
+  border-radius: 10px;
+  background: var(--id-tint);
+}
+.scope-modes:has(> label:nth-last-child(2):first-of-type) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.scope-modes .id-choice {
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px;
+  border-radius: 7px;
+  color: var(--secondary);
+}
+.scope-modes [data-checked="true"] {
+  background: var(--background);
+  box-shadow: var(--id-shadow);
+  font-weight: 550;
+  color: var(--active);
+}
+.scope-list {
+  overflow: clip;
+}
+.scope-list .scope-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 14px;
+}
+.scope-item + .scope-item {
+  border-top: 1px solid var(--line);
+}
+.scope-item > span:first-of-type,
+.scope-item > strong {
+  flex: 1;
+  min-width: 0;
+}
+.scope-item > .id-badge {
+  flex: none;
+}
+.scope-item .id-muted {
+  display: block;
+  margin-top: 2px;
+}
+.scope-item strong {
+  font-weight: 550;
+}
+.scope-item select {
+  min-inline-size: 88px;
+  max-width: 54%;
+}
+.scope-item:is(:focus-within, :hover) {
+  background: var(--id-tint);
+}
+.scope-item[data-checked="true"] {
+  background: var(--accent);
+  box-shadow: inset 3px 0 var(--primary);
+}
+@media (max-width: 380px) {
+  .scope-modes .id-choice {
+    padding-inline: 1px;
+    gap: 4px;
+  }
+  .scope-list .scope-item {
+    padding-inline: 10px;
+  }
+}

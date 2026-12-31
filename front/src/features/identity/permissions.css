@@ -1,0 +1,375 @@
+.catalog-page[data-resource="permission"] > .id-panel {
+  container-type: inline-size;
+}
+.catalog-page[data-resource="permission"] .id-page-heading .catalog-count {
+  padding: 0;
+}
+.catalog-page[data-resource="permission"] .id-page-heading .id-toolbar {
+  order: 2;
+  flex: 1 1 100%;
+  margin-bottom: 0;
+}
+@container (min-width: 960px) {
+  .catalog-page[data-resource="permission"] .id-page-heading .id-toolbar {
+    order: 0;
+    flex-basis: 430px;
+    max-width: 500px;
+    margin-inline-start: auto;
+  }
+  .catalog-page[data-resource="permission"] .id-page-heading .id-actions {
+    margin-inline-start: 0;
+  }
+}
+/* 每列至少 230px，列间留 18px。连续的小组按原顺序共用一行，不跨组回填空位。 */
+.permission-groups {
+  --permission-columns: 1;
+  --permission-ease: cubic-bezier(0.22, 0.75, 0.28, 1);
+  display: grid;
+  grid-template-columns: repeat(var(--permission-columns), minmax(0, 1fr));
+  gap: 8px 18px;
+  align-items: start;
+}
+@container (min-width: 478px) {
+  .permission-groups {
+    --permission-columns: 2;
+  }
+}
+@container (min-width: 726px) {
+  .permission-groups {
+    --permission-columns: 3;
+  }
+}
+@container (min-width: 974px) {
+  .permission-groups {
+    --permission-columns: 4;
+  }
+}
+@container (min-width: 1222px) {
+  .permission-groups {
+    --permission-columns: 5;
+  }
+}
+@container (min-width: 1470px) {
+  .permission-groups {
+    --permission-columns: 6;
+  }
+}
+@container (min-width: 1718px) {
+  .permission-groups {
+    --permission-columns: 7;
+  }
+}
+@container (min-width: 1966px) {
+  .permission-groups {
+    --permission-columns: 8;
+  }
+}
+.permission-group {
+  --group-span: min(var(--permission-count, 8), var(--permission-columns));
+  grid-column: span var(--group-span);
+}
+/* 同一行可点击，资源编码再长也给箭头、标题和数量留出位置。 */
+.permission-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding-block: 5px;
+  border-radius: 6px;
+  text-align: start;
+}
+.permission-toggle::after {
+  content: "";
+  flex: auto;
+  margin-inline-start: 3px;
+  height: 1px;
+  background: var(--line);
+}
+.permission-chevron {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+  color: var(--secondary);
+}
+.permission-toggle[aria-expanded="false"] .permission-chevron {
+  rotate: -90deg;
+}
+.permission-title {
+  flex: none;
+  margin-inline-end: 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.permission-resource,
+.permission-code {
+  font:
+    12.5px / 1.5 ui-monospace,
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.permission-chevron + .permission-resource {
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.permission-total {
+  flex: none;
+  min-width: 22px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  background: var(--muted);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.permission-toggle:is(:hover, :focus-visible),
+.permission-toggle:is(:hover, :focus-visible) .permission-chevron {
+  color: var(--active);
+}
+.permission-toggle:active .permission-total {
+  color: var(--active);
+  background: var(--accent);
+}
+
+/* 高度随内容折叠，快速反向时从当前高度继续。裁切范围为卡片阴影留出余量。 */
+.permission-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.permission-group[data-expanded="false"] .permission-fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.permission-clip {
+  overflow: hidden;
+  margin-inline: -8px;
+}
+.permission-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--group-span), minmax(0, 1fr));
+  gap: 12px 18px;
+  padding: 8px 8px 12px;
+}
+.permission-card {
+  --permission-tint: var(--active);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 11px;
+  padding: 14px 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 5px light-dark(#18366308, #02071014);
+  background: linear-gradient(
+    135deg,
+    var(--surface) 50%,
+    color-mix(in srgb, var(--muted) 32%, var(--surface))
+  );
+}
+.permission-icon {
+  grid-area: 1 / 1 / 3;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  margin-top: 2px;
+  border-radius: 10px;
+  color: var(--permission-tint);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, currentColor 6%, var(--surface)),
+    color-mix(in srgb, currentColor 16%, var(--surface))
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 7%, transparent);
+}
+.permission-icon svg {
+  width: 19px;
+  height: 19px;
+}
+.permission-card:where(:has(.permission-icon[data-tone="indigo"])) {
+  --permission-tint: light-dark(#6354ce, #b4a9ff);
+}
+.permission-card:where(:has(.permission-icon[data-tone="teal"])) {
+  --permission-tint: light-dark(#007e8b, #68d5de);
+}
+.permission-card[data-enabled="false"] .permission-icon {
+  background: var(--muted);
+  color: var(--secondary);
+}
+.permission-name {
+  grid-area: 1 / 2 / auto / -1;
+  font-size: 15px;
+  font-weight: 600;
+}
+.permission-code {
+  grid-area: 2 / 2 / auto / -1;
+  margin-top: 3px;
+  user-select: all;
+}
+.permission-card > .id-badge,
+.permission-status {
+  grid-area: 3 / 1 / auto / 3;
+  place-self: center start;
+  margin-top: 8px;
+  padding: 0;
+  background: transparent;
+}
+.permission-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  color: var(--secondary);
+  font-size: 12.5px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.permission-switch {
+  display: flex;
+  align-items: center;
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 16px;
+  background: light-dark(#96a5b8, #586980);
+  box-shadow: inset 0 1px 2px #122b4e18;
+}
+.permission-switch::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px #08284938;
+}
+.permission-status[data-enabled="true"] .permission-switch {
+  background: light-dark(#089776, #16af8d);
+}
+.permission-status[data-enabled="true"] .permission-switch::before {
+  translate: 12px;
+}
+.permission-status:is(:hover, :focus-visible) {
+  color: var(--foreground);
+}
+.permission-status:is(:hover, :focus-visible) .permission-switch {
+  box-shadow: 0 0 0 4px var(--muted);
+}
+.permission-card .permission-edit {
+  grid-area: 3 / 3;
+  place-self: center end;
+  height: 30px;
+  padding-inline: 6px;
+  margin: 8px -6px 0 0;
+  font-size: 13px;
+  gap: 5px;
+  color: var(--secondary);
+}
+.permission-edit svg {
+  width: 14px;
+  height: 14px;
+}
+.permission-edit:is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: var(--active);
+}
+/* 只读用户直接在标题右侧看到状态，无需保留操作行。 */
+.permission-card:not(:has(button)) {
+  padding-bottom: 14px;
+}
+.permission-card:not(:has(button)) .permission-name {
+  grid-column-end: 3;
+}
+.permission-card:not(:has(button)) .id-badge {
+  grid-area: 1 / 3;
+  align-self: start;
+  margin-top: 0;
+}
+/* 右上角的弧线位于文字下层，随鼠标或键盘焦点淡入，不占用内容空间。 */
+.permission-card:has(button)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: -1;
+  width: min(96px, 36%);
+  height: 46px;
+  border-top-right-radius: 11px;
+  pointer-events: none;
+  background: repeating-radial-gradient(
+    ellipse 110% 120% at 108% -20%,
+    transparent 0 9%,
+    var(--permission-tint) 10% 11%,
+    transparent 12% 14%
+  );
+  mask-image: radial-gradient(ellipse 100% 100% at right top, black 15%, transparent);
+  opacity: 0;
+}
+.permission-card:focus-within::before {
+  opacity: 0.16;
+}
+@media (hover: hover) and (pointer: fine) {
+  .permission-card:hover::before {
+    opacity: 0.16;
+  }
+  .permission-card:where(:has(button)):hover {
+    border-color: color-mix(in srgb, var(--active) 42%, var(--line));
+    box-shadow: 0 3px 9px light-dark(#1b448614, #03081555);
+  }
+}
+.permission-card:is([data-selected="true"], :focus-within) {
+  border-color: var(--active);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--active) 10%, transparent);
+}
+@media (pointer: coarse) {
+  .permission-toggle,
+  .permission-card button {
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .permission-toggle,
+  .permission-status,
+  .permission-chevron {
+    transition:
+      color 150ms,
+      rotate 190ms var(--permission-ease);
+  }
+  .permission-fold {
+    transition:
+      grid-template-rows 210ms var(--permission-ease),
+      opacity 170ms var(--permission-ease),
+      visibility 210ms;
+  }
+  .permission-card {
+    transition:
+      translate 170ms var(--permission-ease),
+      border-color 170ms,
+      box-shadow 170ms;
+  }
+  .permission-card::before {
+    transition: opacity 180ms var(--permission-ease);
+  }
+  .permission-switch {
+    transition:
+      box-shadow 150ms,
+      scale 150ms var(--permission-ease);
+  }
+  .permission-status:active .permission-switch {
+    scale: 0.92;
+  }
+  .permission-switch::before {
+    transition: translate 180ms var(--permission-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .permission-card:has(button):hover {
+      translate: 0 -1px;
+    }
+  }
+}

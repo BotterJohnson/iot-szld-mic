@@ -1,0 +1,364 @@
+.users-name {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  color: var(--foreground);
+}
+.users-name > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--active);
+  font-weight: 600;
+  font-size: 13px;
+}
+.users-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.users-inspector[open] {
+  position: sticky;
+  inset: 0 auto auto 0;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  align-self: stretch;
+  min-height: calc(100dvh - 54px);
+  max-width: none;
+  max-height: calc(100dvh - 54px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-left: 1px solid var(--line);
+  background: light-dark(#fff, #152131);
+  color: var(--foreground);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.users-inspector .users-wave-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  padding: 18px 21px 0 25px;
+}
+.users-wave-banner h2 {
+  font-size: 15px;
+  line-height: 26px;
+  font-weight: 600;
+}
+:where(.users-inspector) .users-wave-banner > button {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  background: light-dark(#f8fbffbd, #0d254d99);
+  color: light-dark(#355776, #d4e7ff);
+}
+.users-wave-banner :where(button) svg {
+  width: 17px;
+  height: 17px;
+}
+:where(.users-inspector) .users-details {
+  padding: 0 26px 24px;
+}
+.users-details {
+  container-type: inline-size;
+  color: light-dark(#1a2940, #e4edfa);
+  font-size: 13px;
+  --sub: light-dark(#607695, #a2b3ca);
+  --success: light-dark(#008761, #56d8ad);
+}
+.users-portrait {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.users-inspector .users-portrait {
+  margin-top: -43px;
+  position: relative;
+}
+.users-portrait .avatar-editor .avatar {
+  width: 82px;
+  height: 82px;
+  font-size: 34px;
+  font-weight: 600;
+  border: 4px solid light-dark(white, #152131);
+  color: white;
+  background: linear-gradient(145deg, #4ba8ff, #155bea);
+  box-shadow: 0 4px 10px #10316a13;
+}
+.users-portrait .avatar-camera {
+  width: 26px;
+  height: 26px;
+  right: 3px;
+  bottom: 3px;
+  color: light-dark(#406087, #d1e0f4);
+  background: light-dark(#fff, #23344c);
+  border: 1px solid var(--line);
+}
+:where(.users-portrait) .avatar-camera svg {
+  width: 14px;
+  height: 14px;
+}
+.users-detail-id {
+  position: relative;
+  margin-bottom: 8px;
+  color: var(--sub);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.users-detail-id svg {
+  width: 14px;
+  height: 14px;
+}
+.users-detail-id span {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  color: var(--active);
+}
+.users-display {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.users-display strong {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 32px;
+}
+.users-display .id-badge {
+  height: 24px;
+  border-radius: 6px;
+}
+.users-handle {
+  font-size: 15px;
+  line-height: 22px;
+  margin-top: 2px;
+  color: var(--sub);
+}
+.users-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 21px;
+}
+.users-actions:empty {
+  display: none;
+}
+.users-actions .id-button,
+.users-overflow summary {
+  height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.users-actions > .id-button {
+  padding-inline: 6px;
+  flex: 1;
+  max-width: 114px;
+}
+.users-overflow summary {
+  list-style: none;
+  width: 35px;
+  background: light-dark(white, #1e2b3c);
+  border: 1px solid var(--line);
+}
+.users-overflow {
+  position: relative;
+}
+.users-overflow > div {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  z-index: 2;
+  padding: 5px;
+  display: grid;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 5px 18px #1027471c;
+}
+.users-actions svg,
+.users-profile svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+.users-profile {
+  margin-top: 26px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+.users-profile + .users-profile {
+  margin-top: 21px;
+}
+.users-profile h3 {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 24px;
+}
+.users-profile dl {
+  display: grid;
+  grid-template-columns: minmax(92px, 33%) minmax(0, 1fr);
+  align-items: center;
+  margin-top: 12px;
+  grid-auto-rows: minmax(39px, auto);
+}
+.users-profile dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--sub);
+}
+.users-profile dt svg {
+  color: light-dark(#7e95b3, #99adc9);
+}
+.users-profile dd {
+  overflow-wrap: anywhere;
+}
+.users-remark {
+  white-space: pre-wrap;
+}
+.users-mobile,
+.users-mobile button,
+.users-mobile > span,
+.users-roles-heading,
+.users-roles-heading button,
+.users-role {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.users-mobile {
+  flex-wrap: wrap;
+}
+.users-mobile button {
+  min-width: 0;
+  position: relative;
+}
+.users-mobile button svg {
+  position: absolute;
+  right: 100%;
+  margin-right: 4px;
+  opacity: 0;
+}
+.users-mobile button:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.users-mobile > span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.users-mobile > span[data-verified="true"] {
+  color: var(--success);
+}
+.users-roles-heading {
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+.users-roles-heading button,
+.users-details :where(button):hover {
+  color: var(--active);
+}
+.users-role {
+  gap: 12px;
+  margin-top: 15px;
+}
+.users-role > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--active);
+}
+.users-role > span[data-direct="false"] {
+  background: light-dark(#ebf9fa, #12373f);
+  color: light-dark(#087e83, #5ad9d9);
+}
+.users-role strong {
+  font-weight: 500;
+}
+.users-role small {
+  font-size: 12px;
+  color: var(--sub);
+  margin-left: auto;
+  max-width: 46%;
+}
+.users-loading {
+  padding-top: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .users-portrait,
+  .users-display,
+  .users-handle {
+    animation: users-reveal 0.25s cubic-bezier(0.22, 0.8, 0.28, 1);
+  }
+}
+@keyframes users-reveal {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+}
+
+/* 用详情区实际可用宽度决定布局，系统滚动条也会占用空间。 */
+@container (max-width: 344px) {
+  .users-actions {
+    gap: 6px;
+  }
+  .users-actions:has(> :nth-child(4)) > .id-button svg {
+    display: none;
+  }
+  .users-actions:has(> :nth-child(5)) > .id-button:last-child {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+@container (max-width: 273px) {
+  .users-actions:has(> :nth-child(3)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .users-actions > .id-button,
+  .users-overflow summary {
+    width: 100%;
+    max-width: none;
+  }
+  .users-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+/* 头像弹层挂载在工作区上，跨断点保留的原右栏只需保活，无需排在列表下方。 */
+@media (width < 1180px) {
+  .users-inspector[open] {
+    display: none;
+  }
+}
+.users-roles-heading button:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}

@@ -1,0 +1,253 @@
+// CaptchaRequest 按用途获取图形，换图时可附带上一张图的编号。
+type CaptchaRequest {
+    Purpose string `form:"purpose,options=login|register"` // login 用于登录，register 用于注册
+    PreviousId string `form:"previousId,optional"` // 需要作废的旧图编号
+}
+
+// CaptchaPoint 以整张 320×240 图的左上角为原点记录点击位置。
+type CaptchaPoint {
+    X *int `json:"x"` // 横坐标 0 至 319，指针区分未传和 0
+    Y *int `json:"y"` // 纵坐标 60 至 239，顶部 60 像素为提示区
+}
+
+// CaptchaData 只返回一次性编号、图像与有效期，不包含校验答案。
+type CaptchaData {
+    ChallengeId string `json:"challengeId"`
+    Image string `json:"image"` // 完整的 data:image/png;base64,... 图像
+    ExpiresAt int64 `json:"expiresAt"` // Unix 秒
+}
+
+// CaptchaResponse 返回登录或注册使用的点选图形。
+type CaptchaResponse {
+    Code int `json:"code"`
+    Message string `json:"message,example=OK"`
+    Data CaptchaData `json:"data"`
+    TraceId string `json:"traceId,example=0123456789abcdef0123456789abcdef"`
+}
+
+// LoginRequest 提交账号、密码及登录用的三次点击。
+type LoginRequest {
+    Username string `json:"username"` // 1 至 64 个字符，不含首尾空白
+    Password string `json:"password"` // 1 至 256 字节
+    ChallengeId string `json:"challengeId"` // 登录图形编号
+    Points []CaptchaPoint `json:"points"` // 按提示顺序提交三个点
+}
+
+// RegisterRequest 自助注册提交账号、两次密码和注册用的三次点击。
+type RegisterRequest {
+    Username string `json:"username"` // 1 至 64 个字符，禁止首尾空白、空字符和换行
+    Password string `json:"password"` // 12 至 256 字节，不能全为空白
+    ConfirmPassword string `json:"confirmPassword"` // 必须与密码完全相同
+    ChallengeId string `json:"challengeId"` // 注册图形编号
+    Points []CaptchaPoint `json:"points"` // 按提示顺序提交三个点
+}
+
+// RegisterData 只报告等待管理员启用的状态。
+type RegisterData {
+    PendingApproval bool `json:"pendingApproval,example=true"`
+}
+
+// RegisterResponse 新账号默认禁用，无角色，不签发凭证。
+type RegisterResponse {
+    Code int `json:"code"`
+    Message string `json:"message,example=OK"`
+    Data RegisterData `json:"data"`
+    TraceId string `json:"traceId,example=0123456789abcdef0123456789abcdef"`
+}
+
+// RestoreRequest 读取浏览器现有会话，恢复响应不改写 Cookie。
+type RestoreRequest {
+    Cookie string `header:"Cookie"` // 浏览器自动携带 iot_session
+}
+
+// LogoutRequest 提交退出所需的凭证。
+type LogoutRequest {
+    Cookie string `header:"Cookie"` // 浏览器自动携带 iot_session
+    Authorization string `header:"Authorization,optional"` // 可附带同一会话的 Bearer 令牌
+}
+
+// Menu 描述获准展示的菜单及层级关系。
+type Menu {
+    Code string `json:"code"`
+    ParentCode string `json:"parentCode"`
+    Title string `json:"title"`
+    Kind string `json:"kind"`
+    Route string `json:"route"`
+    Icon string `json:"icon"`
+    SortOrder int32 `json:"sortOrder"`
+}
+
+// Profile 返回当前用户的身份、头像地址和已授予的权限。
+type Profile {
+    UserId string `json:"userId,example=10001"` // 十进制字符串
+    Username string `json:"username,example=demo"`
+    DisplayName string `json:"displayName"`
+    AvatarUrl string `json:"avatarUrl"` // 头像长期地址，无头像、仅有历史私有头像、无 account.view 或暂不可用时为空串
+    AvatarExpiresAt int64 `json:"avatarExpiresAt"` // 兼容字段，固定为 0
+    Roles []string `json:"roles"`
+    Permissions []string `json:"permissions"`
+    Menus []Menu `json:"menus"`
+}
+
+// SessionData 提供短期令牌和有效期，不在正文中返回会话凭证。
+type SessionData {
+    Profile Profile `json:"profile"`
+    AccessToken string `json:"accessToken,example=REDACTED"`
+    AccessExpiresAt int64 `json:"accessExpiresAt"` // Unix 秒
+    SessionExpiresAt int64 `json:"sessionExpiresAt"` // Unix 秒
+}
+
+// LogoutData 报告当前会话是否已退出。
+type LogoutData {
+    LoggedOut bool `json:"loggedOut"`
+}
+
+// LoginRecord 仅提供登录时间和结果。
+type LoginRecord {
+    OccurredAt int64 `json:"occurredAt"` // Unix 秒
+    Result string `json:"result"`
+}
+
+// LoginRecordWithSource 另向获准查看来源的账号返回脱敏网段。
+type LoginRecordWithSource {
+    OccurredAt int64 `json:"occurredAt"` // Unix 秒
+    Result string `json:"result"`
+    SourceNetwork string `json:"sourceNetwork"` // 仅返回脱敏网段
+}
+
+// LoginRecordsData 列出当前用户的登录记录。
+type LoginRecordsData {
+    Items []LoginRecord `json:"items"`
+}
+
+// LoginRecordSourcesData 列出含脱敏来源的登录记录。
+type LoginRecordSourcesData {
+    Items []LoginRecordWithSource `json:"items"`
+}
+
+// SessionResponse 返回登录或恢复会话的结果。
+type SessionResponse {
+    Code int `json:"code"`
+    Message string `json:"message,example=OK"`
+    Data SessionData `json:"data"`
+    TraceId string `json:"traceId,example=0123456789abcdef0123456789abcdef"`
+}
+
+// LogoutResponse 返回退出结果。
+type LogoutResponse {
+    Code int `json:"code"`
+    Message string `json:"message,example=OK"`
+    Data LogoutData `json:"data"`
+    TraceId string `json:"traceId,example=0123456789abcdef0123456789abcdef"`
+}
+
+// ProfileResponse 返回当前账号信息。
+type ProfileResponse {
+    Code int `json:"code"`
+    Message string `json:"message,example=OK"`
+    Data Profile `json:"data"`
+    TraceId string `json:"traceId,example=0123456789abcdef0123456789abcdef"`
+}
+
+// LoginRecordsResponse 返回不含来源的登录记录。
+type LoginRecordsResponse {
+    Code int `json:"code"`
+    Message string `json:"message,example=OK"`
+    Data LoginRecordsData `json:"data"`
+    TraceId string `json:"traceId,example=0123456789abcdef0123456789abcdef"`
+}
+
+// LoginRecordSourcesResponse 返回获准查看的登录记录及脱敏来源。
+type LoginRecordSourcesResponse {
+    Code int `json:"code"`
+    Message string `json:"message,example=OK"`
+    Data LoginRecordSourcesData `json:"data"`
+    TraceId string `json:"traceId,example=0123456789abcdef0123456789abcdef"`
+}
+
+// 管理端支持点选验证、自助注册和同源会话管理。
+@server (
+    group: auth
+    tags: "身份与权限"
+)
+service gateway-api {
+    @doc (
+        summary: "获取点选验证图"
+        description: "图形两分钟内有效，仅供指定用途使用一次。按顶部提示依次点击下方六个图标中的三个。以 320×240 原图左上角为原点，随登录或注册提交三个坐标。"
+        schemes: "http"
+        responses: "200-已生成验证图<br>400-请求参数错误<br>403-权限不足<br>429-请求过于频繁，请稍后重试<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler Captcha
+    get /api/v1/auth/captcha (CaptchaRequest) returns (CaptchaResponse)
+
+    @doc (
+        summary: "申请管理端账号"
+        description: "同源匿名注册，提交 register 用途的验证图编号和点击顺序。参数错误或图形验证失败返回 400。新账号默认禁用且无角色，等待管理员启用。账号不可用时返回 409，不覆盖已有账号。"
+        schemes: "http"
+        responses: "200-等待管理员启用<br>400-图形验证失败，请重试<br>403-权限不足<br>409-业务冲突<br>429-请求过于频繁，请稍后重试<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler Register
+    post /api/v1/auth/register (RegisterRequest) returns (RegisterResponse)
+
+    @doc (
+        summary: "登录管理端"
+        description: "同源匿名提交凭证和 login 用途的验证图编号与点击顺序。参数错误或图形验证失败返回 400。成功后由 Set-Cookie 写入 HttpOnly 的 iot_session。"
+        schemes: "http"
+        responses: "200-登录成功<br>400-图形验证失败，请重试<br>401-未登录或凭证无效<br>403-权限不足<br>429-请求过于频繁，请稍后重试<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler Login
+    post /api/v1/auth/login (LoginRequest) returns (SessionResponse)
+
+    @doc (
+        summary: "恢复管理端会话"
+        description: "同源请求使用 iot_session 恢复会话，不提交正文。无论成功或失败，响应均不修改 Cookie。"
+        schemes: "http"
+        responses: "200-恢复成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler Restore
+    post /api/v1/auth/restore (RestoreRequest) returns (SessionResponse)
+
+    @doc (
+        summary: "退出管理端"
+        description: "同源请求不提交正文。退出后清除 iot_session，凭证冲突时保留 Cookie。"
+        schemes: "http"
+        responses: "200-已退出<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler Logout
+    post /api/v1/auth/logout (LogoutRequest) returns (LogoutResponse)
+}
+
+// 本人资料只核验有效会话，登录记录另按动作权限读取。
+@server (
+    group: account
+    tags: "身份与权限"
+    authType: Bearer
+)
+service gateway-api {
+    @doc (
+        summary: "读取我的账号与权限"
+        description: "使用有效的 Bearer 令牌查询本人会话身份，无需额外账号权限。仅在获准读取头像时提供当前有效地址。"
+        schemes: "http"
+        responses: "200-查询成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler Me
+    get /api/v1/account/me returns (ProfileResponse)
+
+    @doc (
+        summary: "查看我的登录记录"
+        description: "需要 login_log.view 权限。"
+        schemes: "http"
+        responses: "200-查询成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler LoginRecords
+    get /api/v1/account/login-records returns (LoginRecordsResponse)
+
+    @doc (
+        summary: "查看我的登录记录和脱敏来源"
+        description: "需要 login_log.view 和 login_log.source 权限。"
+        schemes: "http"
+        responses: "200-查询成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler LoginRecordSources
+    get /api/v1/account/login-records/sources returns (LoginRecordSourcesResponse)
+}

@@ -1,6 +1,11 @@
 Name: device
 Mode: dev
 ListenOn: 127.0.0.1:18102
+Middlewares:
+  StatConf:
+    IgnoreContentMethods:
+      - /device.Device/SearchGrantDevices
+      - /device.Device/ValidateGrantTargets
 Log:
   Mode: file
   Encoding: json

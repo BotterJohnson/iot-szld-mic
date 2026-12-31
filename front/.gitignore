@@ -1,0 +1,14 @@
+# 本机 IDE、依赖和构建缓存。
+/.idea/
+node_modules/
+dist/
+/.vite/
+*.tsbuildinfo
+
+# 测试覆盖率、Playwright 报告、截图和本地登录状态。
+coverage/
+test-results/
+/test-results-*/
+playwright-report/
+/blob-report/
+/playwright/.auth/

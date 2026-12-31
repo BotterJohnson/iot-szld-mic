@@ -1,9 +1,21 @@
+# GoLand 只保留生成文档引用的一键运行配置。
+/.idea/*
+!/.idea/runConfigurations/
+/.idea/runConfigurations/*
+!/.idea/runConfigurations/Generate_All.xml
+
 /.tools/
 /bin/
 /logs/
 /.run/
-/.env
 /swagger/ui/
+
+# Go 调试程序、测试二进制和覆盖率报告。
+__debug_bin*
+*.test
+*.test.exe
+coverage.out
+coverage.html
 
 # goctl 与 protoc 生成的文件。保留契约、业务实现和模型扩展。
 /api/internal/handler/routes.go

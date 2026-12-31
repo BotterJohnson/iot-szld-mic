@@ -1,6 +1,16 @@
 Name: platform
 Mode: dev
 ListenOn: 127.0.0.1:18104
+Middlewares:
+  StatConf:
+    IgnoreContentMethods:
+      - /platform.Platform/RecordLogin
+      - /platform.Platform/RecordLogout
+      - /platform.Platform/RecentLogins
+      - /platform.Platform/RecordOperation
+      - /platform.Platform/ListMiniOperations
+      - /platform.Platform/StoreAvatar
+      - /platform.Platform/ReadAvatar
 Log:
   Mode: file
   Encoding: json

@@ -1,0 +1,96 @@
+// GrantAdminRoleRequest 通过端和角色编号查询授权。
+type GrantAdminRoleRequest {
+    Id string `path:"id"` // 有符号十进制角色编号
+    Client string `form:"client"` // web 或 mini
+}
+
+// GrantAdminReplaceScopeRequest 整体替换设备授权范围。
+type GrantAdminReplaceScopeRequest {
+    Id string `path:"id" json:"-"` // 有符号十进制角色编号
+    Client string `json:"client"` // web 或 mini
+    DeviceScope string `json:"deviceScope"` // none、selected 或 all
+    DeviceIds []string `json:"deviceIds"` // 有符号十进制编号，非 selected 须传空数组
+}
+
+// GrantAdminDeviceScopeData 返回角色范围及选中的设备。
+type GrantAdminDeviceScopeData {
+    DeviceScope string `json:"deviceScope"`
+    DeviceIds []string `json:"deviceIds"`
+}
+
+// GrantAdminDeviceScopeResponse 返回设备授权结果。
+type GrantAdminDeviceScopeResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data GrantAdminDeviceScopeData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// GrantAdminField 表示一条显式字段授权，未授权的字段隐藏。
+type GrantAdminField {
+    Code string `json:"code"` // 设备字段编码
+    AccessLevel string `json:"accessLevel"` // read 或 write
+}
+
+// GrantAdminReplaceFieldsRequest 整体替换字段规则。
+type GrantAdminReplaceFieldsRequest {
+    Id string `path:"id" json:"-"` // 有符号十进制角色编号
+    Client string `json:"client"` // web 或 mini
+    Fields []GrantAdminField `json:"fields"` // 仅提交当前目录内的规则，空数组清除这些授权
+}
+
+// GrantAdminFieldsData 仅列出显式授权的设备字段。
+type GrantAdminFieldsData {
+    Fields []GrantAdminField `json:"fields"`
+}
+
+// GrantAdminFieldsResponse 返回字段授权结果。
+type GrantAdminFieldsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data GrantAdminFieldsData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: grantadmin
+    authType: Bearer
+    tags: "身份与权限"
+)
+service gateway-api {
+    @doc (
+        summary: "读取角色设备范围"
+        description: "需要 device_scope.read 权限，管理小程序还需 mini.manage。选中清单为空时无设备可用。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetRoleDeviceScope
+    get /api/v1/identity/roles/:id/device-scope (GrantAdminRoleRequest) returns (GrantAdminDeviceScopeResponse)
+
+    @doc (
+        summary: "替换角色设备范围"
+        description: "需要 device_scope.update 权限，管理小程序还需 mini.manage。设置 all 还需 device_scope.all。selected 允许空清单，none 和 all 须传空数组。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceRoleDeviceScope
+    put /api/v1/identity/roles/:id/device-scope (GrantAdminReplaceScopeRequest) returns (GrantAdminDeviceScopeResponse)
+
+    @doc (
+        summary: "读取角色字段授权"
+        description: "需要 field_scope.read 权限，管理小程序还需 mini.manage。仅返回显式规则，缺省字段隐藏。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetRoleFields
+    get /api/v1/identity/roles/:id/fields (GrantAdminRoleRequest) returns (GrantAdminFieldsResponse)
+
+    @doc (
+        summary: "替换角色字段授权"
+        description: "需要 field_scope.update 权限，管理小程序还需 mini.manage。空数组清除当前目录内的授权，保留未映射的历史规则。小程序仅允许对 name、is_wifi_config 授予写权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceRoleFields
+    put /api/v1/identity/roles/:id/fields (GrantAdminReplaceFieldsRequest) returns (GrantAdminFieldsResponse)
+}

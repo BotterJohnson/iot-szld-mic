@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 820" fill="none">
+ <title>云端设备与终端节点</title>
+ <defs>
+  <linearGradient id="face" x1=".05" y1="0" x2=".85" y2="1">
+   <stop stop-color="#5fc7ff"/><stop offset=".33" stop-color="#1282ff"/><stop offset=".62" stop-color="#0858e2"/><stop offset="1" stop-color="#25c6fb"/>
+  </linearGradient>
+  <linearGradient id="side">
+   <stop stop-color="#1662e7"/><stop offset=".08" stop-color="#52c8ff"/><stop offset=".4" stop-color="#087cff"/><stop offset=".5" stop-color="#174bdc"/><stop offset=".54" stop-color="#113bc5"/><stop offset=".92" stop-color="#0989fd"/><stop offset="1" stop-color="#57efff"/>
+  </linearGradient>
+  <linearGradient id="glass" x1="0" x2=".7" y1=".9" y2="0">
+   <stop stop-color="#def7ff"/><stop offset=".55" stop-color="#ffffff" stop-opacity=".96"/><stop offset="1" stop-color="#89ddff"/>
+  </linearGradient>
+  <linearGradient id="edge">
+   <stop stop-color="#beeaff"/><stop offset=".04" stop-color="#fff"/><stop offset=".45" stop-color="#93cbff"/><stop offset=".5" stop-color="#f4fdff"/><stop offset=".58" stop-color="#b2e3ff"/><stop offset=".94" stop-color="#409cff"/><stop offset="1" stop-color="#b6faff"/>
+  </linearGradient>
+  <linearGradient id="outline">
+   <stop stop-color="#d3ffff"/><stop offset=".36" stop-color="#fff"/><stop offset=".76" stop-color="#84efff"/><stop offset="1" stop-color="#fff"/>
+  </linearGradient>
+  <radialGradient id="beam"><stop stop-color="#fff"/><stop offset=".45" stop-color="#63faff"/><stop offset="1" stop-color="#81efff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="shade"><stop stop-color="#0340de" stop-opacity=".86"/><stop offset="1" stop-color="#184cd7" stop-opacity="0"/></radialGradient>
+  <radialGradient id="fade"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <mask id="soft"><ellipse cx="400" cy="476" rx="400" ry="337" fill="url(#fade)"/></mask>
+  <pattern id="grid" width="100" height="58" patternUnits="userSpaceOnUse"><path d="M0 0L100 58M0 58L100 0" stroke="white" stroke-width=".7" opacity=".64"/></pattern>
+  <path id="lid" d="M-163 -15L-26 -93Q0 -108 26 -93L163 -15Q189 0 163 15L26 93Q0 108 -26 93L-163 15Q-189 0 -163 -15Z"/>
+  <path id="rim" d="M-176 0V25Q-176 33 -163 40L-26 118Q0 133 26 118L163 40Q176 33 176 25V0Z"/>
+  <g id="plate">
+   <use href="#rim" fill="url(#side)" stroke="url(#outline)"/>
+   <use href="#lid" fill="url(#face)" stroke="url(#outline)" stroke-width="1.6"/>
+   <use href="#lid" transform="scale(.92)" stroke="#82faff" opacity=".95"/>
+   <path d="M-144 36l24 14m8 5 6 3m8 5 6 3" stroke="#c6ffff" stroke-linecap="round" stroke-width="4"/>
+  </g>
+  <g id="cap">
+   <use href="#rim" fill="url(#edge)" stroke="url(#outline)"/>
+   <use href="#lid" fill="url(#glass)" stroke="white" stroke-width="3"/>
+   <use href="#lid" transform="scale(.93)" stroke="white" stroke-width="2"/>
+  </g>
+  <g id="hub">
+   <ellipse cy="33" rx="65" ry="34" fill="url(#shade)"/>
+   <g transform="scale(.19)"><use href="#plate" y="64"/><use href="#cap" y="15"/><use href="#plate" y="-42"/></g>
+   <path d="M0 -27V-69" stroke="white" stroke-dasharray="3 4"/>
+   <circle cy="-26" r="18" fill="url(#beam)"/><circle cy="-26" r="4" fill="#fff"/>
+   <circle cy="-75" r="4.6" stroke="white" stroke-width="2" fill="#1774ff"/>
+  </g>
+  <g id="spark"><circle r="19" fill="url(#beam)"/><circle r="4" fill="#fff"/></g>
+  <path id="wires" d="M112 358L400 525L677 364M84 556L400 374L708 552M192 291L289 235L608 419L559 446M134 586L266 510L498 644L656 553M113 358L51 394L221 491L106 558M677 364L750 406L592 497L700 560"/>
+ </defs>
+ <g mask="url(#soft)">
+  <rect width="800" height="820" fill="url(#grid)"/>
+  <g stroke="#2987fb" opacity=".6"><ellipse cx="400" cy="456" rx="336" ry="194"/><ellipse cx="400" cy="456" rx="351" ry="203" stroke-dasharray="2 6"/></g>
+  <ellipse cx="400" cy="456" rx="282" ry="163" stroke="#fff" stroke-width="2"/>
+  <use href="#wires" stroke="#1672ff" stroke-width="4" opacity=".54"/>
+  <use href="#wires" stroke="#fff" stroke-width="1.6"/>
+ </g>
+ <g transform="translate(400 430)">
+  <ellipse cy="112" rx="266" ry="113" fill="url(#shade)"/>
+  <use href="#cap" y="40" opacity=".89"/>
+  <use href="#plate" y="19"/>
+  <use href="#plate" y="-21"/>
+  <use href="#plate" y="-61"/>
+  <use href="#cap" y="-96"/>
+  <g transform="translate(0 -96) scale(1 .58) rotate(45)">
+   <rect x="-57" y="-57" width="114" height="114" rx="30" fill="url(#face)" stroke="#83cdff" stroke-width="3"/>
+   <g stroke="white" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-45)">
+    <path d="M-31 -17l31-17 31 17L0 0Z"/><path d="M-31 0L0 17 31 0M-31 17L0 34 31 17"/>
+   </g>
+  </g>
+  <path d="M48 85l100-57M48 45l100-57M48 5l100-57" stroke="#53fbff" stroke-width="3" stroke-linecap="round"/>
+ </g>
+ <use href="#hub" x="112" y="358"/><use href="#hub" x="677" y="364"/>
+ <use href="#hub" x="134" y="586"/><use href="#hub" x="700" y="560"/>
+ <use href="#spark" x="289" y="235"/><use href="#spark" x="498" y="644"/>
+ <use href="#spark" x="245" y="522"/><use href="#spark" x="592" y="497"/>
+</svg>

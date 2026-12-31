@@ -1,0 +1,8 @@
+<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+ <title>设备云管理平台</title>
+ <defs><linearGradient id="a" x1="0" y1="0" x2=".78" y2="1"><stop stop-color="#4ccfff"/><stop offset=".54" stop-color="#167bff"/><stop offset="1" stop-color="#1957e2"/></linearGradient></defs>
+ <rect width="44" height="44" rx="12" fill="url(#a)"/>
+ <g stroke="#fff" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none">
+ <path d="M10 15l12-6.6L34 15l-12 6.6Z"/>
+ <path d="M10 22l12 6.6L34 22M10 29l12 6.6L34 29"/>
+ </g></svg>

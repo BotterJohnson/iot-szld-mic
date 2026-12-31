@@ -1,0 +1,43 @@
+.workspace-pane {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+}
+.workspace-page-scroll {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.workspace-page-scroll[inert] {
+  overflow: hidden;
+}
+.workspace-page-layers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.workspace-page-layers:empty {
+  display: none;
+}
+
+.workspace-layer {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.workspace-layer > button {
+  cursor: default;
+  width: 100%;
+  height: 100%;
+}
+.workspace-layer > dialog {
+  overscroll-behavior: contain;
+}
+.workspace-layer[data-retained] > :is(dialog, button) {
+  animation: none;
+}
+.workspace-layer h2[tabindex="-1"]:focus {
+  outline: none;
+}

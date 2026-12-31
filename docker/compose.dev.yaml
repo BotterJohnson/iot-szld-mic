@@ -1,0 +1,101 @@
+# 仅在本地开发使用。原中间件由 compose.yaml 独立管理，运行前须已启动。
+name: iot-szld-mic-dev
+
+x-runtime: &runtime
+  TZ: Asia/Shanghai
+  IOT_DOCKER_DEV: "1"
+  GOMAXPROCS: "2"
+  GOMEMLIMIT: 256MiB
+  GOTOOLCHAIN: local
+  GOMODCACHE: /go/pkg/mod
+  GOCACHE: /cache/go-build
+
+x-db: &database
+  <<: *runtime
+  POSTGRES_USER: ${POSTGRES_USER:?缺少数据库账号}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?缺少数据库凭据}
+
+x-service: &backend
+  image: golang:1.27.5
+  restart: "no"
+  mem_limit: 768m
+  cpus: 1
+  working_dir: /workspace/iot-mic
+  entrypoint: ["/bin/sh", "/dev-scripts/start.sh"]
+  environment: *runtime
+  volumes:
+    - ../iot-mic:/workspace/iot-mic:ro
+    - ../iot-mic/logs:/workspace/iot-mic/logs
+    - ./dev:/dev-scripts:ro
+    - gomod:/go/pkg/mod
+    - gobuild:/cache/go-build
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  api:
+    <<: *backend
+    command: ["api"]
+    environment:
+      <<: *runtime
+      IOT_DOCKER_HTTP_PEER: ${IOT_DOCKER_HTTP_PEER:-}
+      IOT_AVATAR_PUBLIC_URL: ${IOT_AVATAR_PUBLIC_URL:-http://127.0.0.1:18080}
+    ports:
+      - "127.0.0.1:18080:18080"
+      - "127.0.0.1:19100:19100"
+
+  identity:
+    <<: *backend
+    command: ["identity"]
+    environment:
+      <<: *database
+      IOT_AVATAR_PUBLIC_URL: ${IOT_AVATAR_PUBLIC_URL:-http://127.0.0.1:18080}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?缺少缓存凭据}
+    ports:
+      - "127.0.0.1:18101:18101"
+      - "127.0.0.1:19101:19101"
+
+  device:
+    <<: *backend
+    command: ["device"]
+    environment: *database
+    ports:
+      - "127.0.0.1:18102:18102"
+      - "127.0.0.1:19102:19102"
+
+  rhythm:
+    <<: *backend
+    command: ["rhythm"]
+    ports:
+      - "127.0.0.1:18103:18103"
+      - "127.0.0.1:19103:19103"
+
+  platform:
+    <<: *backend
+    command: ["platform"]
+    environment:
+      <<: *database
+      IOT_FILER_URL: ${IOT_FILER_URL:-http://seaweedfs:8888}
+      S3_BUCKET: ${S3_BUCKET:?缺少对象存储桶名}
+    ports:
+      - "127.0.0.1:18104:18104"
+      - "127.0.0.1:19104:19104"
+
+  integration:
+    <<: *backend
+    command: ["integration"]
+    ports:
+      - "127.0.0.1:18105:18105"
+      - "127.0.0.1:19105:19105"
+
+networks:
+  default:
+    external: true
+    name: iot-szld-mic_default
+
+volumes:
+  gomod:
+  gobuild:

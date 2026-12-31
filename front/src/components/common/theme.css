@@ -1,0 +1,54 @@
+/* 入口文件提前加载此样式，应用启动后由正常主题变量接管。 */
+:where(html) {
+  color-scheme: light;
+  background: #fff;
+}
+:where(html.dark) {
+  color-scheme: dark;
+  background: #121b28;
+}
+.toolbar .theme-control {
+  height: 33px;
+  width: 122px;
+  padding: 0 9px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--secondary);
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.toolbar .theme-control span {
+  flex: 1;
+  text-align: left;
+}
+.toolbar .theme-control:is(:hover, [data-state="open"]) {
+  color: var(--active);
+  background: color-mix(in srgb, var(--active) 8%, transparent);
+}
+.theme-control .lucide-chevron-down {
+  transition: transform 0.15s ease-out;
+}
+.theme-control[data-state="open"] .lucide-chevron-down {
+  transform: rotate(180deg);
+}
+.popover.theme-menu {
+  min-width: 154px;
+  background: var(--surface, var(--background));
+}
+.popover.theme-menu [role="menuitemradio"] {
+  font-size: 13px;
+  gap: 8px;
+  min-height: 34px;
+}
+@media (max-width: 840px) {
+  .toolbar .theme-control {
+    width: 34px;
+    padding: 0;
+  }
+  .toolbar .theme-control span,
+  .toolbar .theme-control .lucide-chevron-down {
+    display: none;
+  }
+}

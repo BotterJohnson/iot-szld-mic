@@ -3,11 +3,63 @@ syntax = "proto3";
 package device;
 option go_package = "./pb";
 
+// CheckRequest 请求设备服务的就绪状态。
 message CheckRequest {}
+
+// CheckResponse 表示设备服务能否接收请求。
 message CheckResponse {
   bool ready = 1;
 }
 
+// GrantDeviceScope 仅接收身份服务按动作核验后的单个角色范围。
+message GrantDeviceScope {
+  bool all = 1;
+  repeated int64 device_ids = 2;
+  repeated string readable_fields = 3;
+}
+// SearchGrantDevicesRequest 按可读编号或名称搜索授权候选设备。
+message SearchGrantDevicesRequest {
+  repeated GrantDeviceScope scopes = 1;
+  string keyword = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+// GrantDevice 仅提供设备主键和逐台获准显示的标识字段。
+message GrantDevice {
+  int64 id = 1;
+  optional string device_no = 2;
+  optional string sn = 3;
+  optional string name = 4;
+}
+// SearchGrantDevicesResponse 返回授权过滤后的总数及当前页。
+message SearchGrantDevicesResponse {
+  int64 total = 1;
+  repeated GrantDevice items = 2;
+}
+// ValidateGrantTargetsRequest 空请求读取目录，其余请求校验所有指定设备与字段。
+message ValidateGrantTargetsRequest {
+  repeated int64 device_ids = 1;
+  repeated string field_codes = 2;
+  repeated string write_fields = 3;
+}
+// GrantField 标明字段展示名称以及是否支持写授权。
+message GrantField {
+  string code = 1;
+  string name = 2;
+  bool writable = 3;
+}
+// ValidateGrantTargetsResponse 任一目标不合规即整批无效，不暴露缺失设备编号。
+message ValidateGrantTargetsResponse {
+  bool valid = 1;
+  repeated GrantField fields = 2;
+}
+
+// Device 提供设备状态和授权目录。
 service Device {
+  // Check 检查设备服务是否就绪。
   rpc Check(CheckRequest) returns (CheckResponse);
+  // SearchGrantDevices 在可信角色范围内查找可选设备并隐藏受限字段。
+  rpc SearchGrantDevices(SearchGrantDevicesRequest) returns (SearchGrantDevicesResponse);
+  // ValidateGrantTargets 对照在档设备和字段目录批量校验授权目标。
+  rpc ValidateGrantTargets(ValidateGrantTargetsRequest) returns (ValidateGrantTargetsResponse);
 }

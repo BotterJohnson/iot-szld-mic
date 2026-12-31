@@ -1,0 +1,40 @@
+package preview_test
+
+import (
+	"testing"
+
+	"github.com/BotterJohnson/iot-szld-mic/rpc/identity/internal/preview"
+)
+
+// TestValidate 拒绝把设备动作伪装成系统动作，写入须显式提供全部字段。
+func TestValidate(t *testing.T) {
+	zero := int64(0)
+	negative := int64(-10)
+	// 按端、动作、设备和字段覆盖普通系统、只读及修改场景。
+	for _, tc := range []struct {
+		client, action string
+		device         *int64
+		fields         []string
+		valid          bool
+	}{
+		{"web", "account.view", nil, nil, true},
+		{"web", "custom.approve", nil, nil, true},
+		{"web", "custom.approve", &zero, nil, false},
+		{"web", "", nil, nil, false},
+		{"other", "account.view", nil, nil, false},
+		{"web", "device.read", nil, nil, false},
+		{"mini", "device.read", &zero, nil, true},
+		{"mini", "device.read", &zero, []string{"name"}, false},
+		{"web", "device.update", &negative, nil, false},
+		{"web", "device.update", &negative, []string{"name", "name"}, false},
+		{"web", "device.update", &negative, []string{""}, false},
+		{"web", "device.update", &negative, []string{"name", "is_wifi_config"}, true},
+		{"web", "firmware.upgrade", &negative, nil, true},
+		{"web", "firmware.unknown", nil, nil, false},
+		{"web", "device.unknown", nil, nil, false},
+	} {
+		if preview.Validate(tc.client, tc.action, tc.device, tc.fields) != tc.valid {
+			t.Errorf("参数校验不符，测试动作 %q，预期 %t", tc.action, tc.valid)
+		}
+	}
+}

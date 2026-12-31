@@ -1,0 +1,292 @@
+// MenuAdminListRequest 指定查询入口。
+type MenuAdminListRequest {
+    Client string `form:"client"` // 入口 web 或 mini
+}
+
+// MenuAdminGetRequest 按入口和编号查询授权。
+type MenuAdminGetRequest {
+    Client string `form:"client"` // 入口 web 或 mini
+    Id string `path:"id"`
+}
+
+// MenuAdminCreateMenuRequest 创建禁用的目录或页面。
+type MenuAdminCreateMenuRequest {
+    Client string `json:"client"` // 入口 web 或 mini
+    ParentId *string `json:"parentId,omitempty"` // 根节点传空串，其他节点传有符号十进制编号
+    Code string `json:"code"`
+    Title string `json:"title"`
+    Kind string `json:"kind"` // directory 或 page
+    Route string `json:"route"` // 页面为站内路径，目录传空串
+    Icon string `json:"icon"` // 无图标传空串
+    SortOrder *int32 `json:"sortOrder"` // 同级排序值
+}
+
+// MenuAdminUpdateMenuRequest 编辑现有菜单，保留编码和类型。
+type MenuAdminUpdateMenuRequest {
+    Client string `json:"client"` // 入口 web 或 mini
+    Id string `path:"id" json:"-"`
+    ParentId *string `json:"parentId"` // 根节点传空串，其他节点传有符号十进制编号
+    Title string `json:"title"`
+    Route *string `json:"route"` // 页面为站内路径，目录传空串
+    Icon *string `json:"icon"` // 无图标传空串
+    SortOrder *int32 `json:"sortOrder"` // 同级排序值
+}
+
+// MenuAdminCreatePermissionRequest 根据资源和动作创建禁用权限。
+type MenuAdminCreatePermissionRequest {
+    Client string `json:"client"` // 入口 web 或 mini
+    Resource string `json:"resource"`
+    Action string `json:"action"`
+    Name string `json:"name"`
+}
+
+// MenuAdminUpdatePermissionRequest 仅修改动作显示名称。
+type MenuAdminUpdatePermissionRequest {
+    Client string `json:"client"` // 入口 web 或 mini
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+}
+
+// MenuAdminStatusRequest 显式指定目标启停状态。
+type MenuAdminStatusRequest {
+    Client string `json:"client"` // 入口 web 或 mini
+    Id string `path:"id" json:"-"`
+    Enabled *bool `json:"enabled"` // 是否启用
+}
+
+// MenuAdminMenuIdsRequest 全量替换角色菜单，空数组清空。
+type MenuAdminMenuIdsRequest {
+    Client string `json:"client"` // 入口 web 或 mini
+    Id string `path:"id" json:"-"`
+    MenuIds []string `json:"menuIds"`
+}
+
+// MenuAdminPermissionIdsRequest 全量替换角色或页面关联的动作，空数组清空。
+type MenuAdminPermissionIdsRequest {
+    Client string `json:"client"` // 入口 web 或 mini
+    Id string `path:"id" json:"-"`
+    PermissionIds []string `json:"permissionIds"`
+}
+
+// MenuAdminMenu 描述菜单节点，根节点不带父编号。
+type MenuAdminMenu {
+    Client string `json:"client"` // 入口 web 或 mini
+    Id string `json:"id"`
+    ParentId *string `json:"parentId,omitempty"` // 根节点传空串，其他节点传有符号十进制编号
+    Code string `json:"code"`
+    Title string `json:"title"`
+    Kind string `json:"kind"` // directory 或 page
+    Route string `json:"route"` // 页面为站内路径，目录传空串
+    Icon string `json:"icon"` // 无图标传空串
+    SortOrder int32 `json:"sortOrder"` // 同级排序值
+    Enabled bool `json:"enabled"` // 是否启用
+}
+
+// MenuAdminPermission 描述动作及其资源。
+type MenuAdminPermission {
+    Client string `json:"client"` // 入口 web 或 mini
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Resource string `json:"resource"`
+    Action string `json:"action"`
+    Enabled bool `json:"enabled"` // 是否启用
+}
+
+// MenuAdminMenusData 返回全部菜单节点。
+type MenuAdminMenusData {
+    Items []MenuAdminMenu `json:"items"`
+}
+
+// MenuAdminMenusResponse 返回全部菜单节点的响应。
+type MenuAdminMenusResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data MenuAdminMenusData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// MenuAdminPermissionsData 返回完整动作字典。
+type MenuAdminPermissionsData {
+    Items []MenuAdminPermission `json:"items"`
+}
+
+// MenuAdminPermissionsResponse 返回完整动作字典的响应。
+type MenuAdminPermissionsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data MenuAdminPermissionsData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// MenuAdminWriteData 返回写入的实体编号。
+type MenuAdminWriteData {
+    Id string `json:"id"`
+}
+
+// MenuAdminWriteResponse 返回写入的实体编号的响应。
+type MenuAdminWriteResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data MenuAdminWriteData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// MenuAdminMenuIdsData 列出所有关联菜单编号。
+type MenuAdminMenuIdsData {
+    MenuIds []string `json:"menuIds"`
+}
+
+// MenuAdminMenuIdsResponse 列出所有关联菜单编号的响应。
+type MenuAdminMenuIdsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data MenuAdminMenuIdsData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// MenuAdminPermissionIdsData 列出所有关联动作编号。
+type MenuAdminPermissionIdsData {
+    PermissionIds []string `json:"permissionIds"`
+}
+
+// MenuAdminPermissionIdsResponse 列出所有关联动作编号的响应。
+type MenuAdminPermissionIdsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data MenuAdminPermissionIdsData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: menuadmin
+    authType: Bearer
+    tags: "身份与权限"
+)
+service gateway-api {
+    @doc (
+        summary: "查询菜单树节点"
+        description: "需要 menu.read 权限，管理小程序另需 mini.manage。按父目录、排序值和编号返回全部节点。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListMenus
+    get /api/v1/identity/menus (MenuAdminListRequest) returns (MenuAdminMenusResponse)
+
+    @doc (
+        summary: "创建菜单"
+        description: "需要 menu.create 权限，管理小程序另需 mini.manage。默认禁用。省略 parentId 或传空串表示根节点。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateMenu
+    post /api/v1/identity/menus (MenuAdminCreateMenuRequest) returns (MenuAdminWriteResponse)
+
+    @doc (
+        summary: "编辑菜单"
+        description: "需要 menu.update 权限，管理小程序另需 mini.manage。全量更新标题、父目录、路由、图标和排序。根节点 parentId 传空串。编码和类型不可变。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateMenu
+    put /api/v1/identity/menus/:id (MenuAdminUpdateMenuRequest) returns (MenuAdminWriteResponse)
+
+    @doc (
+        summary: "启停菜单"
+        description: "需要 menu.status 权限，管理小程序另需 mini.manage。菜单停用不撤销接口权限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetMenuStatus
+    put /api/v1/identity/menus/:id/status (MenuAdminStatusRequest) returns (MenuAdminWriteResponse)
+
+    @doc (
+        summary: "查询动作字典"
+        description: "需要 permission.read 权限，管理小程序另需 mini.manage。按编码列出全部动作。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListPermissions
+    get /api/v1/identity/permissions (MenuAdminListRequest) returns (MenuAdminPermissionsResponse)
+
+    @doc (
+        summary: "创建动作"
+        description: "需要 permission.create 权限，管理小程序另需 mini.manage。编码由 resource.action 组成，默认禁用。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreatePermission
+    post /api/v1/identity/permissions (MenuAdminCreatePermissionRequest) returns (MenuAdminWriteResponse)
+
+    @doc (
+        summary: "编辑动作名称"
+        description: "需要 permission.update 权限，管理小程序另需 mini.manage。动作编码不可变。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdatePermission
+    put /api/v1/identity/permissions/:id (MenuAdminUpdatePermissionRequest) returns (MenuAdminWriteResponse)
+
+    @doc (
+        summary: "启停动作"
+        description: "需要 permission.status 权限，管理小程序另需 mini.manage。停用后下次请求重新核验。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetPermissionStatus
+    put /api/v1/identity/permissions/:id/status (MenuAdminStatusRequest) returns (MenuAdminWriteResponse)
+
+    @doc (
+        summary: "查询角色动作"
+        description: "需要 permission.read 权限，管理小程序另需 mini.manage。含已停用的关联项。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetRolePermissions
+    get /api/v1/identity/roles/:id/permissions (MenuAdminGetRequest) returns (MenuAdminPermissionIdsResponse)
+
+    @doc (
+        summary: "替换角色动作"
+        description: "需要 permission.grant 权限，管理小程序另需 mini.manage。全量替换，空数组清空，重复编号拒绝。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceRolePermissions
+    put /api/v1/identity/roles/:id/permissions (MenuAdminPermissionIdsRequest) returns (MenuAdminPermissionIdsResponse)
+
+    @doc (
+        summary: "查询角色菜单"
+        description: "需要 menu.read 权限，管理小程序另需 mini.manage。含已停用的关联项。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetRoleMenus
+    get /api/v1/identity/roles/:id/menus (MenuAdminGetRequest) returns (MenuAdminMenuIdsResponse)
+
+    @doc (
+        summary: "替换角色菜单"
+        description: "需要 menu.grant 权限，管理小程序另需 mini.manage。全量替换，空数组清空，重复编号拒绝。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceRoleMenus
+    put /api/v1/identity/roles/:id/menus (MenuAdminMenuIdsRequest) returns (MenuAdminMenuIdsResponse)
+
+    @doc (
+        summary: "查询页面所需动作"
+        description: "需要 menu.read 权限，管理小程序另需 mini.manage。含已停用的关联项。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetMenuPermissions
+    get /api/v1/identity/menus/:id/permissions (MenuAdminGetRequest) returns (MenuAdminPermissionIdsResponse)
+
+    @doc (
+        summary: "替换页面所需动作"
+        description: "需要 menu.grant 权限，管理小程序另需 mini.manage。全量替换，空数组清空，重复编号拒绝。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReplaceMenuPermissions
+    put /api/v1/identity/menus/:id/permissions (MenuAdminPermissionIdsRequest) returns (MenuAdminPermissionIdsResponse)
+}

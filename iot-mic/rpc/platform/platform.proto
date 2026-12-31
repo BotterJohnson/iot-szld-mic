@@ -3,11 +3,139 @@ syntax = "proto3";
 package platform;
 option go_package = "./pb";
 
+// CheckRequest 请求探测服务可用性。
 message CheckRequest {}
+// CheckResponse 报告服务是否就绪。
 message CheckResponse {
   bool ready = 1;
 }
 
+// RecordLoginRequest 记录登录结果和可追踪的请求标识。
+message RecordLoginRequest {
+  optional int64 user_id = 1; // 未识别账号时缺省，保留合法的零值。
+  string result = 2; // success、failure 或 denied
+  string source = 3;
+  string request_id = 4;
+}
+
+// RecordLogoutRequest 记录已退出的用户和请求标识。
+message RecordLogoutRequest {
+  int64 user_id = 1;
+  string request_id = 2;
+}
+
+// AuditReply 审计写入成功时返回空结果。
+message AuditReply {}
+
+// RecentLoginsRequest 指定本人账号和是否获准查看来源。
+message RecentLoginsRequest {
+  int64 user_id = 1;
+  bool include_source = 2;
+}
+
+// LoginRecord 返回登录时间和结果，按授权附带脱敏网段。
+message LoginRecord {
+  int64 occurred_at = 1; // Unix 秒
+  string result = 2;
+  string source_network = 3; // 仅获准查看来源时填入脱敏网段。
+}
+
+// RecentLoginsReply 返回本人最近的登录记录。
+message RecentLoginsReply {
+  repeated LoginRecord items = 1;
+}
+
+// RecordOperationRequest 仅接收字段名和授权编号，不接收原始差异值。
+message RecordOperationRequest {
+  string client = 1;
+  optional int64 user_id = 2;
+  string action = 3;
+  string resource_type = 4;
+  optional int64 resource_id = 5;
+  optional int64 device_id = 6;
+  repeated string changed_fields = 7;
+  string request_id = 8;
+  string result = 9;
+  string reason_code = 10;
+  repeated int64 role_ids = 11;
+  repeated int64 group_ids = 12;
+  repeated int64 added_ids = 13;
+  repeated int64 removed_ids = 14;
+  string change_summary = 15; // 仅接收身份服务生成的脱敏变更摘要。
+}
+
+// ListMiniOperationsRequest 入口固定为小程序，设备上限由网关从权限服务取得。
+message ListMiniOperationsRequest {
+  optional int64 user_id = 1;
+  optional int64 device_id = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+  bool all_devices = 5;
+  repeated int64 allowed_device_ids = 6;
+}
+
+// MiniOperation 仅返回设备操作元数据和变更字段名。
+message MiniOperation {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 device_id = 3;
+  string action = 4;
+  repeated string changed_fields = 5;
+  string result = 6;
+  int64 occurred_at = 7;
+}
+
+// ListMiniOperationsReply 返回过滤后的记录和总数。
+message ListMiniOperationsReply {
+  repeated MiniOperation items = 1;
+  int64 total = 2;
+}
+
+// StoreAvatarRequest 提交受信任的操作者、目标账号及图片内容。
+message StoreAvatarRequest {
+  int64 actor_id = 1;
+  int64 target_id = 2;
+  string client = 3;
+  bytes content = 4;
+}
+
+// StoredAvatar 向内部调用方返回头像存储结果和完整性信息。
+message StoredAvatar {
+  string object_key = 1;
+  string media_type = 2;
+  int64 size = 3;
+  string sha256 = 4;
+}
+
+// ReadAvatarRequest 指定已获准读取的账号和头像键。
+message ReadAvatarRequest {
+  int64 target_id = 1;
+  string client = 2;
+  string object_key = 3;
+}
+
+// AvatarContent 携带头像原始字节及实际媒体类型。
+message AvatarContent {
+  bytes content = 1;
+  string media_type = 2;
+}
+
+// Platform 处理审计、登录记录及头像存储。
 service Platform {
+  // StoreAvatar 校验并保存头像。
+  rpc StoreAvatar(StoreAvatarRequest) returns (StoredAvatar);
+  // ReadAvatar 按账号范围读取已绑定的头像。
+  rpc ReadAvatar(ReadAvatarRequest) returns (AvatarContent);
+  // Check 检查服务是否就绪。
   rpc Check(CheckRequest) returns (CheckResponse);
+  // RecordLogin 写入登录审计。
+  rpc RecordLogin(RecordLoginRequest) returns (AuditReply);
+  // RecordLogout 写入退出操作审计。
+  rpc RecordLogout(RecordLogoutRequest) returns (AuditReply);
+  // RecentLogins 按获准的字段范围查询最近登录记录。
+  rpc RecentLogins(RecentLoginsRequest) returns (RecentLoginsReply);
+  // RecordOperation 按实际操作者入口记录一次业务操作。
+  rpc RecordOperation(RecordOperationRequest) returns (AuditReply);
+  // ListMiniOperations 查询授权设备上的小程序用户操作。
+  rpc ListMiniOperations(ListMiniOperationsRequest) returns (ListMiniOperationsReply);
 }

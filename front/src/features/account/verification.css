@@ -1,0 +1,126 @@
+.challenge {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100vw - 24px), 362px);
+  height: max-content;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  z-index: 40;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--background);
+  box-shadow: 0 16px 60px #05173633;
+}
+.challenge-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.challenge-head > svg {
+  color: var(--active);
+}
+.challenge-head h2 {
+  font-weight: 600;
+  font-size: 16px;
+  flex: 1;
+}
+.challenge-head button {
+  margin-right: -6px;
+  color: var(--secondary);
+}
+.challenge-hint,
+#point-help {
+  font-size: 13px;
+  color: var(--secondary);
+  margin: 6px 0 16px;
+}
+.picture,
+.challenge-placeholder {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: var(--muted);
+}
+.picture {
+  touch-action: manipulation;
+  cursor: crosshair;
+  user-select: none;
+}
+.picture img {
+  width: 100%;
+  border-radius: inherit;
+}
+.challenge-placeholder > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.point,
+.cursor {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #10204077;
+}
+.point {
+  color: white;
+  background: #0968ee;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cursor {
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 2px var(--background);
+  width: 16px;
+  height: 16px;
+}
+.picture:not(:focus-visible) .cursor {
+  display: none;
+}
+.cursor::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+.challenge-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 14px;
+}
+.challenge-controls span {
+  color: var(--secondary);
+  font-size: 13px;
+  margin-right: auto;
+}
+#point-help {
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+@media (max-width: 375px) {
+  .challenge {
+    padding: 14px;
+  }
+  .challenge-head h2 {
+    font-size: 15px;
+  }
+  .challenge-hint {
+    font-size: 12px;
+  }
+}

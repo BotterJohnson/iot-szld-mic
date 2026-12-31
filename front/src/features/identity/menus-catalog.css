@@ -1,0 +1,142 @@
+/* 目录和页面共用首列，留出层级线、图标与完整可读的名称宽度。 */
+.catalog-page .id-table td.catalog-name {
+  position: relative;
+  padding-block: 0;
+  width: 24%;
+}
+.catalog-node {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+}
+.catalog-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background-color: var(--muted);
+  color: light-dark(#576e90, #9cb6d5);
+}
+.catalog-label {
+  min-width: 7em;
+  margin-inline-start: 11px;
+  padding-block: 10px;
+  font-weight: 500;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.catalog-name[data-kind="directory"] .catalog-label {
+  font-weight: 600;
+}
+.catalog-name[data-kind="directory"] .catalog-icon,
+.catalog-page[data-resource="permission"] .catalog-icon {
+  color: var(--active);
+  background-color: var(--accent);
+}
+.catalog-kind,
+.catalog-page .id-table code.id-code {
+  color: var(--secondary);
+}
+.catalog-page .id-table code.id-code {
+  min-width: 9em;
+  max-width: 24em;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.catalog-page[data-resource="menu"] .id-table th:nth-child(4) {
+  width: 22%;
+}
+.catalog-page .id-table :is(td, th):last-child {
+  width: 1%;
+}
+.catalog-page .id-table tr:is(:hover, :focus-within, [aria-selected="true"]) .catalog-label {
+  color: var(--active);
+}
+.catalog-invalid {
+  display: block;
+  color: var(--danger);
+  font-size: 12px;
+}
+/* 按单元格实际高度连接上级，长标题或路径换行时也能保持线条连续。 */
+.catalog-branch {
+  flex: none;
+  width: 32px;
+  color: light-dark(#c3d0e4, #425976);
+}
+.catalog-branch::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin-left: 15px;
+  border-left: 1px solid currentColor;
+}
+.catalog-branch[data-direct="true"]::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 9px);
+  margin-left: 15px;
+  height: 9px;
+  width: 13px;
+  border: solid currentColor;
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 5px;
+}
+.catalog-branch[data-continues="false"]::before {
+  content: none;
+}
+.catalog-branch[data-continues="false"][data-direct="true"]::before {
+  content: "";
+  bottom: calc(50% + 9px);
+}
+/* 编辑优先，次要操作保持相同位置，避免停用按钮在目录和页面之间跳动。 */
+.catalog-page .id-table-actions.catalog-actions {
+  flex-wrap: nowrap;
+  width: 100%;
+  max-width: none;
+  gap: 5px;
+}
+.catalog-page .catalog-actions .id-button[data-variant="ghost"] {
+  color: var(--secondary);
+  font-size: 13px;
+  gap: 5px;
+  font-weight: 500;
+}
+.catalog-page .catalog-actions .id-button svg {
+  width: 14px;
+  height: 14px;
+}
+.catalog-page .catalog-actions .id-button:is(:hover, :focus-visible),
+.catalog-page .catalog-actions .id-button:first-child:not(.catalog-status-action) {
+  color: var(--active);
+}
+.catalog-page .catalog-actions .catalog-status-action {
+  margin-inline-start: auto;
+}
+.catalog-page .catalog-actions .catalog-status-action[data-enabled="false"] {
+  color: var(--id-green);
+}
+.catalog-page
+  .catalog-actions
+  .catalog-status-action[data-enabled="true"]:is(:hover, :focus-visible) {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--background));
+}
+.catalog-count {
+  padding-block: 16px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1280px) {
+  .catalog-page .catalog-actions .id-button svg {
+    display: none;
+  }
+  .catalog-page .catalog-actions .id-button {
+    padding-inline: 6px;
+  }
+  .catalog-label {
+    min-width: 6em;
+  }
+}

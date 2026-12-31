@@ -1,0 +1,231 @@
+.workspace-tabs {
+  --tab-outline: #d8e0ed;
+  --tab-highlight: #347ff7;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+}
+.dark .workspace-tabs {
+  --tab-outline: var(--line);
+  --tab-highlight: #5b9dff;
+}
+.tab-rail {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  padding-inline: 9px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  user-select: none;
+}
+.tab-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: min(212px, 100%);
+  margin-top: 10px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 11px 11px 0 0;
+}
+.tab-cell:has([aria-selected="true"]) {
+  border-color: var(--tab-outline);
+  background: var(--background);
+  box-shadow: 0 -1px 2px #14264104;
+}
+/* 两端的反向圆角覆盖工具栏底线，始终留在标签的命中区域之外。 */
+.tab-cell:has([aria-selected="true"])::before,
+.tab-cell:has([aria-selected="true"])::after {
+  content: "";
+  position: absolute;
+  left: -9px;
+  bottom: 0;
+  height: 9px;
+  width: 9px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent 7.8px,
+    var(--tab-outline) 8.2px,
+    var(--background) 9px
+  );
+}
+.tab-cell:has([aria-selected="true"])::after {
+  left: auto;
+  right: -9px;
+  transform: scaleX(-1);
+}
+.tab-cell [role="tab"] {
+  border-radius: 10px 10px 0 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 15px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--secondary);
+  min-width: 0;
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  white-space: nowrap;
+  transition: color 120ms;
+}
+.tab-cell:has(.tab-close) [role="tab"] {
+  padding-right: 10px;
+}
+.tab-cell [role="tab"] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-cell [role="tab"]::before {
+  content: "";
+  position: absolute;
+  inset: 4px 3px 5px;
+  border-radius: 8px;
+  background: var(--muted);
+  opacity: 0;
+  transition: opacity 0.13s;
+  pointer-events: none;
+}
+.tab-cell [role="tab"] > * {
+  position: relative;
+  pointer-events: none;
+}
+.tab-cell [role="tab"][aria-selected="true"] {
+  color: var(--active);
+  background: var(--background);
+  font-weight: 600;
+}
+.tab-cell [role="tab"]:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: -5px;
+  border-radius: 12px;
+}
+.tab-cell [role="tab"]:active::before {
+  opacity: 1;
+}
+.tab-ink {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  height: 3px;
+  width: 80px;
+  border-radius: 0 0 4px 4px;
+  background: var(--tab-highlight);
+  transform-origin: left;
+  pointer-events: none;
+  transition: transform 0.18s cubic-bezier(0.22, 0.76, 0.24, 1);
+}
+.tab-close,
+.tab-options {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--secondary);
+  transition:
+    background 0.13s,
+    color 0.13s,
+    opacity 0.12s;
+}
+.tab-close {
+  position: relative;
+  margin-right: 10px;
+  width: 22px;
+  height: 22px;
+  opacity: 0.76;
+}
+.tab-cell:focus-within .tab-close,
+.tab-cell:hover .tab-close {
+  opacity: 1;
+}
+.tab-popover [data-disabled] {
+  opacity: 0.43;
+  cursor: default;
+}
+.tab-popover [role="menuitem"]:nth-child(3) {
+  margin-top: 5px;
+  position: relative;
+}
+.tab-popover [role="menuitem"]:nth-child(3)::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: var(--line);
+}
+.tab-rail[data-dragging] .tab-cell:not([data-lifted]) {
+  transition: transform 0.14s cubic-bezier(0.2, 0.72, 0.28, 1);
+}
+.tab-cell[data-lifted] {
+  z-index: 1;
+}
+.tab-cell[data-lifted] [role="tab"] {
+  cursor: grabbing;
+}
+.tab-cell[data-lifted] [role="tab"]::before {
+  opacity: 1;
+  background: var(--background);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 3px 9px #1427461c;
+}
+.tab-rail[data-dragging] .tab-ink,
+.tab-rail[data-dragging] .tab-close {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .tab-cell:hover [aria-selected="false"]::before {
+    opacity: 0.82;
+  }
+  .tab-cell:hover [aria-selected="false"] {
+    color: var(--foreground);
+  }
+  .tab-options:hover,
+  .tab-close:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .tab-close:hover {
+    background: var(--line);
+  }
+}
+@media (pointer: coarse), (max-width: 840px) {
+  .tab-close {
+    opacity: 1;
+    width: 26px;
+    height: 28px;
+    margin-right: 2px;
+  }
+  .tab-cell [role="tab"] {
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .tab-cell:has(.tab-close) [role="tab"] {
+    padding-right: 4px;
+  }
+  .workspace-tabs {
+    gap: 2px;
+  }
+}
+@media (max-width: 380px) {
+  .tab-cell [role="tab"] {
+    padding-inline: 7px;
+    gap: 5px;
+  }
+}

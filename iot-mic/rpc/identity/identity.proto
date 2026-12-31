@@ -3,11 +3,808 @@ syntax = "proto3";
 package identity;
 option go_package = "./pb";
 
+// CheckRequest 请求探测服务可用性。
 message CheckRequest {}
+// CheckResponse 报告服务是否就绪。
 message CheckResponse {
   bool ready = 1;
 }
 
+// CaptchaPoint 记录 320×240 原图中按提示顺序点击的位置。
+message CaptchaPoint {
+  int32 x = 1;
+  int32 y = 2;
+}
+
+// CreateCaptchaRequest 按用途和来源申请图形，换图时附带旧图编号。
+message CreateCaptchaRequest {
+  string purpose = 1;
+  string source = 2;
+  string previous_id = 3;
+}
+
+// CreateCaptchaReply 返回一次性编号、完整 PNG 数据地址和到期时间，不返回答案。
+message CreateCaptchaReply {
+  string challenge_id = 1;
+  string image = 2;
+  int64 expires_at = 3; // Unix 秒
+}
+
+// RegisterRequest 由网关核对两次密码后提交注册凭证、来源及点击顺序。
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+  string source = 3;
+  string challenge_id = 4;
+  repeated CaptchaPoint points = 5;
+}
+
+// RegisterReply 只报告待审批状态，不建立会话。
+message RegisterReply {
+  bool pending_approval = 1;
+}
+
+// LoginRequest 向身份服务提交登录凭证、来源及点击顺序。
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+  string source = 3;
+  string challenge_id = 4;
+  repeated CaptchaPoint points = 5;
+}
+
+// LoginReply 区分登录结果并提供审计所需的主体。
+message LoginReply {
+  SessionReply session = 1;
+  // 仅供内部审计，未识别账号时缺省，不能用零值代替。
+  optional int64 user_id = 2;
+  string result = 3; // success、failure 或 denied
+}
+
+// RestoreRequest 提交内部会话令牌以恢复登录。
+message RestoreRequest {
+  string session_token = 1;
+}
+
+// SessionReply 向网关返回访问令牌和会话凭证。
+message SessionReply {
+  Profile profile = 1;
+  string access_token = 2;
+  int64 access_expires_at = 3; // Unix 秒
+  int64 session_expires_at = 4; // Unix 秒
+  string session_token = 5; // 仅用于设置 HttpOnly Cookie，禁止写入 HTTP JSON。
+}
+
+// AuthenticateRequest 指定待核验的访问令牌与动作。
+message AuthenticateRequest {
+  string access_token = 1;
+  string action = 2;
+}
+
+// LogoutRequest 提交退出所需的凭证。
+message LogoutRequest {
+  string access_token = 1;
+  string session_token = 2;
+}
+
+// LogoutReply 返回成功退出的主体，供网关记录审计。
+message LogoutReply {
+  int64 user_id = 1;
+  string username = 2;
+}
+
+// Profile 返回当前用户的身份和已授予的权限。
+message Profile {
+  int64 user_id = 1;
+  string username = 2;
+  string display_name = 3;
+  repeated string roles = 4;
+  repeated string permissions = 5;
+  repeated Menu menus = 6;
+  // 以下仅供内部审计使用，记录当前操作的有效授权角色和来源组。
+  repeated int64 role_ids = 7;
+  repeated int64 group_ids = 8;
+}
+
+// Menu 描述获准展示的菜单及层级关系。
+message Menu {
+  string code = 1;
+  string parent_code = 2;
+  string title = 3;
+  string kind = 4;
+  string route = 5;
+  string icon = 6;
+  int32 sort_order = 7;
+}
+
+// AdminChange 只向内部审计传递服务端确认的实际差异，不得包含凭证或个人资料。
+message AdminChange {
+  repeated string changed_fields = 1;
+  repeated int64 added_ids = 2;
+  repeated int64 removed_ids = 3;
+  // 仅允许服务端生成的脱敏摘要。
+  string summary = 4;
+}
+
+// UserAdminProfile 仅供管理端查看和维护的账号资料。
+message UserAdminProfile {
+  string real_name = 1;
+  string avatar_key = 2;
+  string email = 3;
+  string employee_no = 4;
+  string department_name = 5;
+  string job_title = 6;
+  string remark = 7;
+}
+
+// UserAdminItem 返回账号及验证状态，排除密码凭证。
+message UserAdminItem {
+  int64 id = 1;
+  string client = 2;
+  string username = 3;
+  string display_name = 4;
+  string mobile = 5;
+  bool enabled = 6;
+  bool mobile_verified = 7;
+}
+
+// UserAdminListRequest 按入口分页查询。
+message UserAdminListRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  string keyword = 3;
+  optional bool enabled = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+// UserAdminListReply 返回总数和当前页。
+message UserAdminListReply {
+  int64 total = 1;
+  repeated UserAdminItem items = 2;
+}
+
+// UserAdminGetRequest 按入口读取单个账号。
+message UserAdminGetRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+}
+
+// UserAdminDetailReply 附带选填的管理资料。
+message UserAdminDetailReply {
+  UserAdminItem user = 1;
+  UserAdminProfile profile = 2;
+}
+
+// UserAdminCreateRequest 同时创建账号和可选资料。
+message UserAdminCreateRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  string username = 3;
+  string display_name = 4;
+  string mobile = 5;
+  string password = 6;
+  UserAdminProfile profile = 7;
+}
+
+// UserAdminUpdateRequest 更新账号，资料省略时保留原值。
+message UserAdminUpdateRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  string username = 4;
+  string display_name = 5;
+  optional string mobile = 6;
+  UserAdminProfile profile = 7;
+}
+
+// UserAdminStatusRequest 指定账号启停状态。
+message UserAdminStatusRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  optional bool enabled = 4;
+}
+
+// UserAdminApproveRequest 审批已获角色的 Web 账号。
+message UserAdminApproveRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+}
+
+// UserAdminResetRequest 指定 Web 账号及新密码。
+message UserAdminResetRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  string new_password = 4;
+}
+
+// UserAdminWriteReply 返回受影响的账号编号。
+message UserAdminWriteReply {
+  int64 id = 1;
+  AdminChange change = 3;
+}
+
+// GroupAdminListGroupsRequest 查询用户组树及直属人数的参数。
+message GroupAdminListGroupsRequest {
+  int64 actor_id = 1;
+  string client = 2;
+}
+
+// GroupAdminCreateGroupRequest 创建用户组的参数。
+message GroupAdminCreateGroupRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  optional int64 parent_id = 3;
+  string code = 4;
+  string name = 5;
+  optional bool enabled = 6;
+}
+
+// GroupAdminUpdateGroupRequest 修改用户组和父级的参数。
+message GroupAdminUpdateGroupRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  optional int64 parent_id = 4;
+  string code = 5;
+  string name = 6;
+}
+
+// GroupAdminSetGroupStatusRequest 启停用户组的参数。
+message GroupAdminSetGroupStatusRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  optional bool enabled = 4;
+}
+
+// GroupAdminListGroupMembersRequest 查询用户组直属成员的参数。
+message GroupAdminListGroupMembersRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+}
+
+// GroupAdminReplaceGroupMembersRequest 全量替换用户组成员的参数。
+message GroupAdminReplaceGroupMembersRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  GroupAdminMemberSet members = 4;
+}
+
+// GroupAdminMemberSet 显式提供全量成员集合，空集合表示清空。
+message GroupAdminMemberSet {
+  repeated int64 user_ids = 1;
+}
+
+// GroupAdminItem 组节点及直属人数。
+message GroupAdminItem {
+  int64 id = 1;
+  string client = 2;
+  optional int64 parent_id = 3;
+  string code = 4;
+  string name = 5;
+  bool enabled = 6;
+  int64 member_count = 7;
+}
+
+// GroupAdminList 按父级关联的组列表。
+message GroupAdminList {
+  repeated GroupAdminItem items = 1;
+}
+
+// GroupAdminMembers 直属成员的账号编号。
+message GroupAdminMembers {
+  repeated int64 user_ids = 1;
+}
+
+// GroupAdminResult 变更后的组编号。
+message GroupAdminResult {
+  int64 id = 1;
+  AdminChange change = 3;
+}
+
+// RoleAdminListRequest 分页查询角色。
+message RoleAdminListRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// RoleAdminCreateRequest 创建角色。
+message RoleAdminCreateRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  string code = 3;
+  string name = 4;
+  optional string description = 5;
+  optional bool enabled = 6;
+}
+
+// RoleAdminUpdateRequest 更新角色基本信息。
+message RoleAdminUpdateRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  string code = 4;
+  string name = 5;
+  optional string description = 6;
+}
+
+// RoleAdminStatusRequest 指定角色是否启用。
+message RoleAdminStatusRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  optional bool enabled = 4;
+}
+
+// RoleAdminTargetRequest 按入口及有符号十进制编号指定目标。
+message RoleAdminTargetRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+}
+
+// RoleAdminRoleSet 显式传入空集合可清空绑定，省略集合时拒绝操作。
+message RoleAdminRoleSet {
+  repeated int64 role_ids = 1;
+}
+
+// RoleAdminReplaceRequest 全量替换直接角色。
+message RoleAdminReplaceRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  RoleAdminRoleSet roles = 4;
+}
+
+// RoleAdminItem 角色基础信息。
+message RoleAdminItem {
+  int64 id = 1;
+  string client = 2;
+  string code = 3;
+  string name = 4;
+  optional string description = 5;
+  bool enabled = 6;
+  string device_scope = 7;
+}
+
+// RoleAdminList 角色分页结果。
+message RoleAdminList {
+  repeated RoleAdminItem items = 1;
+  int64 total = 2;
+}
+
+// RoleAdminSource 用户角色的组来源，包括已停用的组。
+message RoleAdminSource {
+  int64 group_id = 1;
+  string group_name = 2;
+  bool enabled = 3;
+}
+
+// RoleAdminBinding 合并相同角色的直接绑定和组来源。
+message RoleAdminBinding {
+  RoleAdminItem role = 1;
+  bool direct = 2;
+  repeated RoleAdminSource groups = 3;
+}
+
+// RoleAdminBindings 按角色去重的授权来源。
+message RoleAdminBindings {
+  repeated RoleAdminBinding items = 1;
+}
+
+// RoleAdminResult 变更目标编号。
+message RoleAdminResult {
+  int64 id = 1;
+  AdminChange change = 3;
+}
+
+// MenuAdminListRequest 指定查询入口。
+message MenuAdminListRequest {
+  int64 actor_id = 1;
+  string client = 2;
+}
+
+// MenuAdminGetRequest 按入口和编号查询授权。
+message MenuAdminGetRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+}
+
+// MenuAdminCreateMenuRequest 创建禁用的目录或页面。
+message MenuAdminCreateMenuRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  optional int64 parent_id = 3;
+  string code = 4;
+  string title = 5;
+  string kind = 6;
+  string route = 7;
+  string icon = 8;
+  optional int32 sort_order = 9;
+}
+
+// MenuAdminUpdateMenuRequest 编辑现有菜单，保留编码和类型。
+message MenuAdminUpdateMenuRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  optional int64 parent_id = 4;
+  string title = 5;
+  string route = 6;
+  string icon = 7;
+  optional int32 sort_order = 8;
+}
+
+// MenuAdminCreatePermissionRequest 根据资源和动作创建禁用权限。
+message MenuAdminCreatePermissionRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  string resource = 3;
+  string action = 4;
+  string name = 5;
+}
+
+// MenuAdminUpdatePermissionRequest 仅修改动作显示名称。
+message MenuAdminUpdatePermissionRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  string name = 4;
+}
+
+// MenuAdminStatusRequest 显式指定目标启停状态。
+message MenuAdminStatusRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  optional bool enabled = 4;
+}
+
+// MenuAdminMenuIdsRequest 全量替换角色菜单，空数组清空。
+message MenuAdminMenuIdsRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  MenuAdminMenuIdsReply targets = 4;
+}
+
+// MenuAdminPermissionIdsRequest 全量替换角色或页面关联的动作，空数组清空。
+message MenuAdminPermissionIdsRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 id = 3;
+  MenuAdminPermissionIdsReply targets = 4;
+}
+
+// MenuAdminMenu 描述菜单节点，根节点不带父编号。
+message MenuAdminMenu {
+  string client = 1;
+  int64 id = 2;
+  optional int64 parent_id = 3;
+  string code = 4;
+  string title = 5;
+  string kind = 6;
+  string route = 7;
+  string icon = 8;
+  int32 sort_order = 9;
+  bool enabled = 10;
+}
+
+// MenuAdminPermission 描述动作及其资源。
+message MenuAdminPermission {
+  string client = 1;
+  int64 id = 2;
+  string code = 3;
+  string name = 4;
+  string resource = 5;
+  string action = 6;
+  bool enabled = 7;
+}
+
+// MenuAdminMenusReply 返回全部菜单节点。
+message MenuAdminMenusReply {
+  repeated MenuAdminMenu items = 1;
+}
+
+// MenuAdminPermissionsReply 返回完整动作字典。
+message MenuAdminPermissionsReply {
+  repeated MenuAdminPermission items = 1;
+}
+
+// MenuAdminWriteReply 返回写入的实体编号。
+message MenuAdminWriteReply {
+  int64 id = 1;
+  AdminChange change = 3;
+}
+
+// MenuAdminMenuIdsReply 列出所有关联菜单编号。
+message MenuAdminMenuIdsReply {
+  repeated int64 menu_ids = 1;
+  AdminChange change = 3;
+}
+
+// MenuAdminPermissionIdsReply 列出所有关联动作编号。
+message MenuAdminPermissionIdsReply {
+  repeated int64 permission_ids = 1;
+  AdminChange change = 3;
+}
+
+// GrantAdminRoleRequest 声明可信操作者及目标角色。
+message GrantAdminRoleRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 role_id = 3;
+}
+
+// GrantAdminReplaceScopeRequest 指定完整设备授权范围。
+message GrantAdminReplaceScopeRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 role_id = 3;
+  string device_scope = 4;
+  GrantAdminDeviceSet devices = 5;
+}
+
+// GrantAdminDeviceSet 区分显式清空设备清单和未传清单。
+message GrantAdminDeviceSet {
+  repeated int64 device_ids = 1;
+}
+
+// GrantAdminDeviceScopeReply 返回角色设备范围和有序设备编号。
+message GrantAdminDeviceScopeReply {
+  string device_scope = 1;
+  repeated int64 device_ids = 2;
+  AdminChange change = 3;
+}
+
+// GrantAdminField 表示一条显式字段读写规则。
+message GrantAdminField {
+  string code = 1;
+  string access_level = 2;
+}
+
+// GrantAdminReplaceFieldsRequest 提交全部显式字段规则。
+message GrantAdminReplaceFieldsRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 role_id = 3;
+  GrantAdminFieldSet rules = 4;
+}
+
+// GrantAdminFieldSet 区分显式清空字段规则和未传规则。
+message GrantAdminFieldSet {
+  repeated GrantAdminField fields = 1;
+}
+
+// GrantAdminFieldsReply 仅返回已配置的字段。
+message GrantAdminFieldsReply {
+  repeated GrantAdminField fields = 1;
+  AdminChange change = 3;
+}
+
+// PreviewPermissionRequest 分离受信任的 Web 操作者和待核验的目标账号。
+message PreviewPermissionRequest {
+  int64 actor_id = 1;
+  string client = 2;
+  int64 user_id = 3;
+  string action = 4;
+  optional int64 device_id = 5;
+  repeated string write_fields = 6;
+}
+
+// PreviewRoleSource 保留角色的直接授权或所属组来源，组编号可以为零。
+message PreviewRoleSource {
+  string kind = 1;
+  optional int64 group_id = 2;
+  optional string group_name = 3;
+}
+
+// PreviewField 表示角色对设备字段的读写级别。
+message PreviewField {
+  string code = 1;
+  string access_level = 2;
+}
+
+// PreviewRole 逐项说明同一角色的动作、范围及字段匹配情况。
+message PreviewRole {
+  int64 role_id = 1;
+  string role_code = 2;
+  repeated PreviewRoleSource sources = 3;
+  string device_scope = 4;
+  bool action_matched = 5;
+  bool scope_matched = 6;
+  repeated PreviewField fields = 7;
+  bool matched = 8;
+}
+
+// PreviewPermissionReply 返回判定原因、角色依据及逐字段访问权限。
+message PreviewPermissionReply {
+  bool allowed = 1;
+  string reason_code = 2;
+  repeated PreviewRole roles = 3;
+  repeated string readable_fields = 4;
+  repeated string writable_fields = 5;
+}
+
+// GetGrantScopeRequest 仅接收网关验证后的 Web 操作者 ID。
+message GetGrantScopeRequest {
+  int64 actor_id = 1;
+}
+// GrantScope 保留同一角色的设备范围和字段，禁止跨角色拼接。
+message GrantScope {
+  bool all = 1;
+  repeated int64 device_ids = 2;
+  repeated string readable_fields = 3;
+}
+// GetGrantScopeReply 空集合表示未获得任何设备访问授权。
+message GetGrantScopeReply {
+  repeated GrantScope scopes = 1;
+}
+
+// GetAvatarRequest 校验头像读取或写入权限，缺省目标表示本人。
+message GetAvatarRequest {
+  int64 actor_id = 1;
+  optional int64 target_id = 2;
+  string client = 3;
+  bool for_update = 4;
+}
+
+// SetAvatarRequest 在授权检查后绑定平台服务生成的对象键。
+message SetAvatarRequest {
+  int64 actor_id = 1;
+  optional int64 target_id = 2;
+  string client = 3;
+  string object_key = 4;
+}
+
+// RemoveAvatarRequest 移除本人或获准管理账号的头像。
+message RemoveAvatarRequest {
+  int64 actor_id = 1;
+  optional int64 target_id = 2;
+  string client = 3;
+}
+
+// AvatarReply 传递头像对象键及当前地址，审计差异不得含对象键或地址。
+message AvatarReply {
+  string object_key = 1;
+  string avatar_url = 2;
+  AdminChange change = 3;
+}
+
+// ResolveAvatarRequest 仅接收头像地址中的随机令牌。
+message ResolveAvatarRequest {
+  string token = 1;
+}
+
+// ResolveAvatarReply 仅在地址仍有效时返回供平台读取的归属与对象键。
+message ResolveAvatarReply {
+  int64 target_id = 1;
+  string client = 2;
+  string object_key = 3;
+}
+
+// Identity 管理账号身份、会话和授权。
 service Identity {
+  // GetAvatar 核验访问权限并查找头像。
+  rpc GetAvatar(GetAvatarRequest) returns (AvatarReply);
+  // ResolveAvatar 核验随机令牌并按当前绑定解析头像。
+  rpc ResolveAvatar(ResolveAvatarRequest) returns (ResolveAvatarReply);
+  // SetAvatar 绑定已存储的头像。
+  rpc SetAvatar(SetAvatarRequest) returns (AvatarReply);
+  // RemoveAvatar 解除指定账号的头像绑定。
+  rpc RemoveAvatar(RemoveAvatarRequest) returns (AvatarReply);
+  // Check 检查服务是否就绪。
   rpc Check(CheckRequest) returns (CheckResponse);
+  // CreateCaptcha 生成两分钟内有效的图形，由登录或注册一次性校验。
+  rpc CreateCaptcha(CreateCaptchaRequest) returns (CreateCaptchaReply);
+  // Register 只创建禁用且无角色的新账号，用户名已占用时不覆盖。
+  rpc Register(RegisterRequest) returns (RegisterReply);
+  // Login 核验账号凭证并建立会话。
+  rpc Login(LoginRequest) returns (LoginReply);
+  // Restore 验证会话并恢复访问。
+  rpc Restore(RestoreRequest) returns (SessionReply);
+  // Authenticate 核验访问令牌和动作权限。
+  rpc Authenticate(AuthenticateRequest) returns (Profile);
+  // Logout 撤销当前会话。
+  rpc Logout(LogoutRequest) returns (LogoutReply);
+  // ListUsers 分页查询账号。
+  rpc ListUsers(UserAdminListRequest) returns (UserAdminListReply);
+  // GetUser 读取管理端账号详情及资料。
+  rpc GetUser(UserAdminGetRequest) returns (UserAdminDetailReply);
+  // CreateUser 创建禁用且无角色的账号。
+  rpc CreateUser(UserAdminCreateRequest) returns (UserAdminWriteReply);
+  // UpdateUser 更新账号和资料。
+  rpc UpdateUser(UserAdminUpdateRequest) returns (UserAdminWriteReply);
+  // SetUserStatus 启用或停用账号。
+  rpc SetUserStatus(UserAdminStatusRequest) returns (UserAdminWriteReply);
+  // ApproveUser 审批并启用已获角色的 Web 账号。
+  rpc ApproveUser(UserAdminApproveRequest) returns (UserAdminWriteReply);
+  // ResetUserPassword 重置 Web 账号密码。
+  rpc ResetUserPassword(UserAdminResetRequest) returns (UserAdminWriteReply);
+
+  // 查询用户组树及直属人数。
+  rpc ListGroups(GroupAdminListGroupsRequest) returns (GroupAdminList);
+  // 创建用户组。
+  rpc CreateGroup(GroupAdminCreateGroupRequest) returns (GroupAdminResult);
+  // 修改用户组和父级。
+  rpc UpdateGroup(GroupAdminUpdateGroupRequest) returns (GroupAdminResult);
+  // 启停用户组。
+  rpc SetGroupStatus(GroupAdminSetGroupStatusRequest) returns (GroupAdminResult);
+  // 查询用户组直属成员。
+  rpc ListGroupMembers(GroupAdminListGroupMembersRequest) returns (GroupAdminMembers);
+  // 全量替换用户组成员。
+  rpc ReplaceGroupMembers(GroupAdminReplaceGroupMembersRequest) returns (GroupAdminResult);
+
+  // 按入口分页查询角色。
+  rpc ListRoles(RoleAdminListRequest) returns (RoleAdminList);
+  // 创建角色，设备范围默认为 none。
+  rpc CreateRole(RoleAdminCreateRequest) returns (RoleAdminResult);
+  // 修改角色编码、名称及说明。
+  rpc UpdateRole(RoleAdminUpdateRequest) returns (RoleAdminResult);
+  // 启停角色。
+  rpc SetRoleStatus(RoleAdminStatusRequest) returns (RoleAdminResult);
+  // 删除无关联的角色。
+  rpc DeleteRole(RoleAdminTargetRequest) returns (RoleAdminResult);
+  // 查询用户的直接角色和各组授权来源。
+  rpc ListUserRoles(RoleAdminTargetRequest) returns (RoleAdminBindings);
+  // 全量替换用户直接角色，保留组授权。
+  rpc ReplaceUserRoles(RoleAdminReplaceRequest) returns (RoleAdminResult);
+  // 查询组的直接角色。
+  rpc ListGroupRoles(RoleAdminTargetRequest) returns (RoleAdminBindings);
+  // 全量替换组角色，保留用户直授。
+  rpc ReplaceGroupRoles(RoleAdminReplaceRequest) returns (RoleAdminResult);
+
+  // ListMenus 查询菜单树节点。
+  rpc ListMenus(MenuAdminListRequest) returns (MenuAdminMenusReply);
+  // CreateMenu 创建菜单。
+  rpc CreateMenu(MenuAdminCreateMenuRequest) returns (MenuAdminWriteReply);
+  // UpdateMenu 编辑菜单。
+  rpc UpdateMenu(MenuAdminUpdateMenuRequest) returns (MenuAdminWriteReply);
+  // SetMenuStatus 启停菜单。
+  rpc SetMenuStatus(MenuAdminStatusRequest) returns (MenuAdminWriteReply);
+  // ListPermissions 查询动作字典。
+  rpc ListPermissions(MenuAdminListRequest) returns (MenuAdminPermissionsReply);
+  // CreatePermission 创建动作。
+  rpc CreatePermission(MenuAdminCreatePermissionRequest) returns (MenuAdminWriteReply);
+  // UpdatePermission 编辑动作名称。
+  rpc UpdatePermission(MenuAdminUpdatePermissionRequest) returns (MenuAdminWriteReply);
+  // SetPermissionStatus 启停动作。
+  rpc SetPermissionStatus(MenuAdminStatusRequest) returns (MenuAdminWriteReply);
+  // GetRolePermissions 查询角色动作。
+  rpc GetRolePermissions(MenuAdminGetRequest) returns (MenuAdminPermissionIdsReply);
+  // ReplaceRolePermissions 替换角色动作。
+  rpc ReplaceRolePermissions(MenuAdminPermissionIdsRequest) returns (MenuAdminPermissionIdsReply);
+  // GetRoleMenus 查询角色菜单。
+  rpc GetRoleMenus(MenuAdminGetRequest) returns (MenuAdminMenuIdsReply);
+  // ReplaceRoleMenus 替换角色菜单。
+  rpc ReplaceRoleMenus(MenuAdminMenuIdsRequest) returns (MenuAdminMenuIdsReply);
+  // GetMenuPermissions 查询页面所需动作。
+  rpc GetMenuPermissions(MenuAdminGetRequest) returns (MenuAdminPermissionIdsReply);
+  // ReplaceMenuPermissions 替换页面所需动作。
+  rpc ReplaceMenuPermissions(MenuAdminPermissionIdsRequest) returns (MenuAdminPermissionIdsReply);
+
+  // GetRoleDeviceScope 读取目标端角色的设备范围和选中清单。
+  rpc GetRoleDeviceScope(GrantAdminRoleRequest) returns (GrantAdminDeviceScopeReply);
+  // ReplaceRoleDeviceScope 在授权上限内整体替换角色设备范围。
+  rpc ReplaceRoleDeviceScope(GrantAdminReplaceScopeRequest) returns (GrantAdminDeviceScopeReply);
+  // GetRoleFields 读取角色的显式字段规则，未配置的字段默认隐藏。
+  rpc GetRoleFields(GrantAdminRoleRequest) returns (GrantAdminFieldsReply);
+  // ReplaceRoleFields 在授权上限内整体替换角色字段规则。
+  rpc ReplaceRoleFields(GrantAdminReplaceFieldsRequest) returns (GrantAdminFieldsReply);
+
+  // PreviewPermission 预览目标用户的实际权限和授权来源，不执行目标业务动作。
+  rpc PreviewPermission(PreviewPermissionRequest) returns (PreviewPermissionReply);
+
+  // GetGrantScope 按角色返回后台操作者能管理的设备及其可读字段。
+  rpc GetGrantScope(GetGrantScopeRequest) returns (GetGrantScopeReply);
 }

@@ -1,3 +1,18 @@
-# 本地凭证和各组件运行数据不进入版本库。
-/docker/.env
+# 本地凭证、运行数据和数据库备份。保留 .env.example 等配置模板。
+.env
+.env*.local
+/.local/
 /docker/*/data/
+*.dump
+
+# 本机 IDE 配置。
+/.openidea
+/.idea
+*.iml
+
+# 开发日志、临时文件和生成、迁移脚本的 Python 缓存。
+*.log
+*.tmp
+*.bak
+__pycache__/
+*.pyc

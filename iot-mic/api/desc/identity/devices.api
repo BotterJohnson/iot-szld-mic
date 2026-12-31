@@ -1,0 +1,73 @@
+// DeviceAdminOptionsRequest 按可读编号或名称分页查找授权候选设备。
+type DeviceAdminOptionsRequest {
+    Keyword string `form:"keyword,optional"` // 最多 128 个字符，保留前导零
+    Page int32 `form:"page,default=1"` // 正整数
+    PageSize int32 `form:"pageSize,default=20"` // 1 至 100
+}
+
+// DeviceAdminOption 隐藏未获授权或未分配的标识字段。
+type DeviceAdminOption {
+    Id string `json:"id"` // 有符号十进制设备主键
+    DeviceNo *string `json:"deviceNo,omitempty"`
+    Sn *string `json:"sn,omitempty"`
+    Name *string `json:"name,omitempty"`
+}
+
+// DeviceAdminOptionsData 返回范围过滤后的总数和当前页。
+type DeviceAdminOptionsData {
+    Total int64 `json:"total"`
+    Items []DeviceAdminOption `json:"items"`
+}
+
+// DeviceAdminOptionsResponse 返回设备授权候选项。
+type DeviceAdminOptionsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data DeviceAdminOptionsData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// DeviceAdminFieldOption 标明设备字段的显示名及可写性。
+type DeviceAdminFieldOption {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Writable bool `json:"writable"`
+}
+
+// DeviceAdminFieldsData 列出允许配置读写权限的设备字段。
+type DeviceAdminFieldsData {
+    Items []DeviceAdminFieldOption `json:"items"`
+}
+
+// DeviceAdminFieldsResponse 返回设备字段目录。
+type DeviceAdminFieldsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data DeviceAdminFieldsData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: deviceadmin
+    authType: Bearer
+    tags: "设备管理"
+)
+service gateway-api {
+    @doc (
+        summary: "搜索可授权设备"
+        description: "需要 device_scope.read 权限。按当前操作者获准读取的通信编号、SN、名称搜索，先限定设备范围再分页计数。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListDeviceOptions
+    get /api/v1/identity/device-options (DeviceAdminOptionsRequest) returns (DeviceAdminOptionsResponse)
+
+    @doc (
+        summary: "读取可授权字段目录"
+        description: "需要 field_scope.read 权限。后台与小程序共用字段目录，仅设备名称和 Wi-Fi 配网开关支持写授权。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListFieldOptions
+    get /api/v1/identity/field-options returns (DeviceAdminFieldsResponse)
+}

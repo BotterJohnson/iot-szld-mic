@@ -16,9 +16,11 @@ CREATE TABLE sys_user_profile (
     created_by bigint,
     updated_at timestamptz NOT NULL DEFAULT now(),
     updated_by bigint,
+    avatar_url text,
     UNIQUE (user_id),
     FOREIGN KEY (client, user_id) REFERENCES sys_user(client, id)
 );
+CREATE UNIQUE INDEX sys_user_profile_avatar_url_uq ON sys_user_profile (avatar_url) WHERE avatar_url IS NOT NULL;
 COMMENT ON TABLE sys_user_profile IS '用户详情，每个入口账号最多拥有一份资料';
 COMMENT ON COLUMN sys_user_profile.id IS '独立主键，由服务提供雪花ID或沿用历史ID';
 COMMENT ON COLUMN sys_user_profile.client IS '所属入口，必须与账号一致';
@@ -34,3 +36,4 @@ COMMENT ON COLUMN sys_user_profile.created_at IS '创建时间';
 COMMENT ON COLUMN sys_user_profile.created_by IS '初始化时可为空的创建人主键';
 COMMENT ON COLUMN sys_user_profile.updated_at IS '最近修改时间，由服务更新';
 COMMENT ON COLUMN sys_user_profile.updated_by IS '最近修改人主键';
+COMMENT ON COLUMN sys_user_profile.avatar_url IS '后端生成的当前头像完整长期链接，历史头像或未上传时为空';

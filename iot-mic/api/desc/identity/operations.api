@@ -1,0 +1,48 @@
+// OperationAdminRequest 按小程序用户或设备检索，两个条件同时传入时取交集。
+type OperationAdminRequest {
+    UserId string `form:"userId,optional"` // 有符号十进制用户编号
+    DeviceId string `form:"deviceId,optional"` // 有符号十进制设备编号
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"` // 每页 1 至 100 条
+}
+
+// OperationAdminItem 展示获准查看的小程序设备操作。
+type OperationAdminItem {
+    Id string `json:"id"`
+    UserId string `json:"userId"`
+    DeviceId string `json:"deviceId"`
+    Action string `json:"action"`
+    ChangedFields []string `json:"changedFields"`
+    Result string `json:"result"`
+    OccurredAt int64 `json:"occurredAt"` // Unix 秒
+}
+
+// OperationAdminData 仅统计授权范围内的记录。
+type OperationAdminData {
+    Items []OperationAdminItem `json:"items"`
+    Total int64 `json:"total"`
+}
+
+// OperationAdminResponse 返回小程序操作查询结果。
+type OperationAdminResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data OperationAdminData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: operationadmin
+    authType: Bearer
+    tags: "平台公共能力"
+)
+service gateway-api {
+    @doc (
+        summary: "查询小程序设备操作"
+        description: "需要 mini.operations、mini.manage 和 device_scope.read 权限，仅查可授予范围内设备，变更字段按设备读权限过滤。userId、deviceId 至少提供一项，按操作时间倒序。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListMiniOperations
+    get /api/v1/identity/mini/operations (OperationAdminRequest) returns (OperationAdminResponse)
+}
