@@ -1,0 +1,101 @@
+// RhythmCatalogQuery 按设备和客户端数据版本查询目录。
+type RhythmCatalogQuery {
+    Id string `path:"id" json:"-"`
+    DataVersion string `form:"dataVersion,optional"`
+}
+
+// RhythmSendRequest 通过请求号关联已发布版本和档位。
+type RhythmSendRequest {
+    Id string `path:"id" json:"-"`
+    DataVersion string `json:"dataVersion,optional"`
+    VersionId string `json:"versionId"`
+    LevelId string `json:"levelId"`
+    RequestId string `json:"requestId"`
+}
+
+// RhythmCatalogLevel 设备可用的静态参数或动态数据区。
+type RhythmCatalogLevel {
+    Id string `json:"id"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    TotalMinutes int32 `json:"totalMinutes"`
+    StaticRate int32 `json:"staticRate,omitempty"`
+    PrescriptionNo int32 `json:"prescriptionNo,omitempty"`
+    PayloadHex string `json:"payloadHex,omitempty"`
+}
+
+// RhythmCatalogMode 经适配筛选的模式。
+type RhythmCatalogMode {
+    Id string `json:"id"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    Icon string `json:"icon"`
+    Background string `json:"background"`
+    Levels []RhythmCatalogLevel `json:"levels"`
+}
+
+// RhythmCatalogCategory 包含可用模式的分类。
+type RhythmCatalogCategory {
+    Id string `json:"id"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    Icon string `json:"icon"`
+    Modes []RhythmCatalogMode `json:"modes"`
+}
+
+// RhythmCatalog 返回版本和协议，不产生执行状态。
+type RhythmCatalog {
+    VersionId string `json:"versionId"`
+    Version string `json:"version"`
+    Protocol string `json:"protocol"`
+    Categories []RhythmCatalogCategory `json:"categories"`
+}
+
+// RhythmCommand 显示设备命令流水和应答状态。
+type RhythmCommand {
+    Id string `json:"id"`
+    RequestId string `json:"requestId"`
+    Status string `json:"status"`
+    Protocol string `json:"protocol"`
+}
+
+// RhythmCatalogResponse 封装查询指定设备的可用律动目录结果。
+type RhythmCatalogResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmCatalog `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RhythmCommandResponse 封装档位分派结果。
+type RhythmCommandResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmCommand `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: rhythmexecute
+    authType: Bearer
+    tags: "设备律动"
+)
+service gateway-api {
+    @doc (
+        summary: "查询指定设备的可用律动目录"
+        description: "需要 rhythm_device.read。按当前设备型号、有效能力和已发布版本筛选，不产生设备命令。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetRhythmCatalog
+    get /api/v1/rhythm/devices/:id/catalog (RhythmCatalogQuery) returns (RhythmCatalogResponse)
+
+    @doc (
+        summary: "按档位生成并分派律动命令"
+        description: "需要 rhythm_device.send。需提交发布版本主键、档位主键和唯一请求号。只有 ack 表示收到匹配应答。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler SendRhythmLevel
+    post /api/v1/rhythm/devices/:id/dispatch (RhythmSendRequest) returns (RhythmCommandResponse)
+}

@@ -106,7 +106,7 @@ func prepareReleaseCatalog(v *pb.RhythmVersionDetail, publishing bool) error {
 		}
 	}
 	if proto.Size(v) >= releaseCatalogLimit {
-		return status.Error(codes.ResourceExhausted, "律动目录超过传输上限")
+		return status.Error(codes.FailedPrecondition, "律动目录超过传输上限")
 	}
 	return nil
 }
@@ -139,7 +139,7 @@ func storeRelease(ctx context.Context, cache *redis.Client, v *pb.RhythmVersionD
 	}
 	raw, err := proto.Marshal(v)
 	if err != nil || len(raw) >= releaseCatalogLimit {
-		return status.Error(codes.ResourceExhausted, "律动目录超过传输上限")
+		return status.Error(codes.FailedPrecondition, "律动目录超过传输上限")
 	}
 	child, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()

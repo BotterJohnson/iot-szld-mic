@@ -38,7 +38,7 @@ func TestReleaseCacheSize(t *testing.T) {
 	if cachedRelease(ctx, cache, choice) != nil {
 		t.Fatal("超限旧缓存必须视为未命中")
 	}
-	if err = storeRelease(ctx, cache, v); status.Code(err) != codes.ResourceExhausted {
+	if err = storeRelease(ctx, cache, v); status.Code(err) != codes.FailedPrecondition {
 		t.Fatal("超限目录不应写入缓存")
 	}
 	v = releaseSizeSample("档位")
@@ -59,7 +59,7 @@ func TestReleasePublishSize(t *testing.T) {
 			v.Status = "draft"
 			v.Categories[0].Frozen = false
 		}
-		if proto.Size(v) >= 4<<20 || status.Code(prepareReleaseCatalog(v, draft)) != codes.ResourceExhausted {
+		if proto.Size(v) >= 4<<20 || status.Code(prepareReleaseCatalog(v, draft)) != codes.FailedPrecondition {
 			t.Fatal("回落后超限的目录不得发布或读取")
 		}
 	}
@@ -73,7 +73,7 @@ func TestReleasePublishSize(t *testing.T) {
 	// 在有效目录中填满剩余字节，校验与草稿和缓存使用完全相同的边界。
 	v.Name = strings.Repeat("b", 4<<20)
 	v.Name = v.Name[:len(v.Name)-(proto.Size(v)-(4<<20))]
-	if proto.Size(v) != 4<<20 || status.Code(prepareReleaseCatalog(v, false)) != codes.ResourceExhausted {
+	if proto.Size(v) != 4<<20 || status.Code(prepareReleaseCatalog(v, false)) != codes.FailedPrecondition {
 		t.Fatal("达到上限的发布目录必须拒绝")
 	}
 	v.Name = v.Name[:len(v.Name)-1]

@@ -51,3 +51,16 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+// TestRhythmPreview 设备律动须限定 Web 和目标主键，目录权限不允许传入主键。
+func TestRhythmPreview(t *testing.T) {
+	var id int64
+	for _, action := range []string{"rhythm_device.read", "rhythm_device.send"} {
+		if !preview.Validate("web", action, &id, nil) || preview.Validate("web", action, nil, nil) || preview.Validate("mini", action, &id, nil) || preview.Validate("web", action, &id, []string{"id"}) {
+			t.Fatal(action)
+		}
+	}
+	if preview.Validate("web", "rhythm_device.unknown", nil, nil) || preview.Validate("web", "rhythm.write", &id, nil) {
+		t.Fatal("未拒绝未知动作或错误范围")
+	}
+}

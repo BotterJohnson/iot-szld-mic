@@ -37,6 +37,26 @@ func readCommand(row interface{ Scan(...any) error }) (*pb.OpsCommand, error) {
 
 // Reserve 先按稳定请求号占位，分派必须在事务提交之后进行。冲突时绝不重发。
 func (o Operations) Reserve(ctx context.Context, id, actor int64, requestID, command string) (*CommandReservation, error) {
+	// 旧模式与启停指令保持原有的能力编码规则。
+	return o.reserveCommand(ctx, id, actor, requestID, command, func() error {
+		code := "run_control"
+		if strings.HasPrefix(command, "mode:") {
+			code = "mode_control"
+		}
+		var enabled bool
+		if err := o.Tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT FROM device.effective_device_capability
+        WHERE device_id=$1 AND code=$2 AND enabled)`, id, code).Scan(&enabled); err != nil {
+			return err
+		}
+		if !enabled {
+			return ErrOpsConflict
+		}
+		return nil
+	})
+}
+
+// reserveCommand 持有设备行锁时先读取已有流水，仅首次预留前按指令类型复核实时能力。
+func (o Operations) reserveCommand(ctx context.Context, id, actor int64, requestID, command string, check func() error) (*CommandReservation, error) {
 	var no, state string
 	if err := o.Tx.QueryRowContext(ctx, "SELECT device_no,status FROM device.device WHERE id=$1 FOR UPDATE", id).Scan(&no, &state); err != nil {
 		return nil, err
@@ -52,17 +72,8 @@ func (o Operations) Reserve(ctx context.Context, id, actor int64, requestID, com
 	if state != "enabled" {
 		return nil, ErrOpsConflict
 	}
-	code := "run_control"
-	if strings.HasPrefix(command, "mode:") {
-		code = "mode_control"
-	}
-	var enabled bool
-	if err := o.Tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT FROM device.effective_device_capability
-        WHERE device_id=$1 AND code=$2 AND enabled)`, id, code).Scan(&enabled); err != nil {
+	if err := check(); err != nil {
 		return nil, err
-	}
-	if !enabled {
-		return nil, ErrOpsConflict
 	}
 	c, err := readCommand(o.Tx.QueryRowContext(ctx, `INSERT INTO device.command_log
         (id,device_id,request_id,command,operator_id,status,reason) VALUES ($1,$2,$3,$4,$5,'queued','outcome_unknown')
@@ -83,7 +94,7 @@ func (o Operations) Settle(ctx context.Context, in *pb.OpsReceipt) (bool, error)
 	if err != nil {
 		return false, err
 	}
-	if in.SentAtMs != nil && *in.SentAtMs < prior.CreatedAtMs {
+	if !matchCommandReceipt(prior.Command, in) || in.SentAtMs != nil && *in.SentAtMs < prior.CreatedAtMs {
 		return false, ErrOpsConflict
 	}
 	if prior.Status == in.Status || prior.Status == "ack" || prior.Status == "failed" || prior.Status == "timeout" && in.Status != "ack" {

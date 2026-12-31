@@ -42,6 +42,8 @@ Middlewares:
       - /rhythm.Rhythm/RollbackRhythmRelease
       - /rhythm.Rhythm/RefreshRhythmRelease
       - /rhythm.Rhythm/SelectRhythmRelease
+      - /rhythm.Rhythm/GetRhythmCatalog
+      - /rhythm.Rhythm/SendRhythmLevel
 Log:
   Mode: file
   Encoding: json

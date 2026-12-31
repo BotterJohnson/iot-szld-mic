@@ -4,6 +4,8 @@ package devicepolicy
 // Scoped 仅这些管理端动作可取得按角色分开的设备范围，不能借用目录管理权。
 func Scoped(action string) bool {
 	switch action {
+	case "rhythm_device.read", "rhythm_device.send":
+		return true
 	case "device.read", "device.update", "device.create", "device.import", "device.export", "device.capability", "device.members", "device.activate", "device.status",
 		"device_telemetry.read", "device_command.read", "device_command.send", "device_fault.read", "device_fault.report", "device_fault.repair",
 		"location.read", "location.configure", "location.request", "location.review",

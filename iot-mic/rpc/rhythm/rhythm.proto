@@ -461,6 +461,74 @@ message RhythmSelectionQuery {
   string data_version = 2;
 }
 
+// RhythmDeviceGrant 网关仅在本次动作覆盖指定设备后签出单机范围。
+message RhythmDeviceGrant {
+  int64 actor_id = 1;
+  optional int64 device_id = 2;
+  bool granted = 3;
+}
+
+// RhythmCatalogQuery 带入数据版本，并由设备服务提供实时适配信息。
+message RhythmCatalogQuery {
+  RhythmDeviceGrant access = 1;
+  string data_version = 2;
+}
+
+// RhythmSendRequest 绑定选版结果和档位，禁止外部指定指令或频率。
+message RhythmSendRequest {
+  RhythmDeviceGrant access = 1;
+  string data_version = 2;
+  optional int64 version_id = 3;
+  optional int64 level_id = 4;
+  string request_id = 5;
+}
+
+// RhythmCatalog 只读目录只包含设备适用的条目，不产生指令。
+message RhythmCatalog {
+  int64 version_id = 1;
+  string version = 2;
+  string protocol = 3;
+  repeated RhythmCatalogCategory categories = 4;
+}
+
+// RhythmCatalogCategory 省略无可用模式的分类。
+message RhythmCatalogCategory {
+  int64 id = 1;
+  string name = 2;
+  string name_en = 3;
+  string icon = 4;
+  repeated RhythmCatalogMode modes = 5;
+}
+
+// RhythmCatalogMode 不向设备目录暴露型号清单和能力限制。
+message RhythmCatalogMode {
+  int64 id = 1;
+  string name = 2;
+  string name_en = 3;
+  string icon = 4;
+  string background = 5;
+  repeated RhythmCatalogLevel levels = 6;
+}
+
+// RhythmCatalogLevel 静态仅给出原始频率，动态仅给出处方编号和数据区。
+message RhythmCatalogLevel {
+  int64 id = 1;
+  string name = 2;
+  string name_en = 3;
+  int32 total_minutes = 4;
+  int32 static_rate = 5;
+  int32 prescription_no = 6;
+  string payload_hex = 7;
+}
+
+// RhythmCommand 只返回已核对的请求号、设备流水主键及真实状态。
+message RhythmCommand {
+  int64 id = 1;
+  string request_id = 2;
+  string status = 3;
+  string protocol = 4;
+}
+
 // Rhythm 维护律动版本、设备模式和处方。
 service Rhythm {
   // Check 保持原有服务就绪探测。
@@ -528,4 +596,9 @@ service Rhythm {
   rpc RefreshRhythmRelease(RhythmReleaseTarget) returns (RhythmReleaseResult);
   // SelectRhythmRelease 按客户端版本预览已发布目录。
   rpc SelectRhythmRelease(RhythmSelectionQuery) returns (RhythmVersionDetail);
+
+  // GetRhythmCatalog 生成设备当前可用的律动目录。
+  rpc GetRhythmCatalog(RhythmCatalogQuery) returns (RhythmCatalog);
+  // SendRhythmLevel 按发布版及设备能力复核并分派指定档位。
+  rpc SendRhythmLevel(RhythmSendRequest) returns (RhythmCommand);
 }

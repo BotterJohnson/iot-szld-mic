@@ -151,7 +151,7 @@ func LoadRhythmDetail(ctx context.Context, tx *sql.Tx, id int64) (*pb.RhythmVers
 		return nil, err
 	}
 	if proto.Size(v) >= 4<<20 {
-		return nil, status.Error(codes.ResourceExhausted, "律动目录超过传输上限")
+		return nil, status.Error(codes.FailedPrecondition, "律动目录超过传输上限")
 	}
 	return v, nil
 }

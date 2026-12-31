@@ -13,3 +13,12 @@ func TestRhythmPolicy(t *testing.T) {
 		t.Fatal("越权动作")
 	}
 }
+
+// TestRhythmDevicePolicy 单机律动权限独立按当前设备授权。
+func TestRhythmDevicePolicy(t *testing.T) {
+	for _, action := range []string{"rhythm_device.read", "rhythm_device.send"} {
+		if System(action) || !Scoped(action) {
+			t.Fatal(action)
+		}
+	}
+}

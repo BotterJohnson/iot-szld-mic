@@ -19,18 +19,26 @@ import (
 
 // commandEnvelope 只向受信通信网关提交已授权的通信编号、请求号和协议值。
 type commandEnvelope struct {
-	DeviceNo  string `json:"deviceNo"`
-	RequestID string `json:"requestId"`
-	Command   string `json:"command"`
-	ModeValue *int32 `json:"modeValue,omitempty"`
+	DeviceNo       string `json:"deviceNo"`
+	RequestID      string `json:"requestId"`
+	Command        string `json:"command"`
+	ModeValue      *int32 `json:"modeValue,omitempty"`
+	Protocol       string `json:"protocol,omitempty"`
+	StaticRate     int32  `json:"staticRate,omitempty"`
+	TotalMinutes   int32  `json:"totalMinutes,omitempty"`
+	PrescriptionNo int32  `json:"prescriptionNo,omitempty"`
+	PayloadHex     string `json:"payloadHex,omitempty"`
 }
 
 // commandEvidence 通信网关同步返回的证据，每个请求都必须匹配原始请求号。
 type commandEvidence struct {
-	RequestID string `json:"requestId"`
-	Status    string `json:"status"`
-	SentAtMs  *int64 `json:"sentAtMs"`
-	AckAtMs   *int64 `json:"ackAtMs"`
+	DeviceNo       string `json:"deviceNo"`
+	AckCode        string `json:"ackCode"`
+	PrescriptionNo *int32 `json:"prescriptionNo"`
+	RequestID      string `json:"requestId"`
+	Status         string `json:"status"`
+	SentAtMs       *int64 `json:"sentAtMs"`
+	AckAtMs        *int64 `json:"ackAtMs"`
 }
 
 // opsGateway 持有单一运维配置的内部地址和凭据，不接受来自 Web 的目标地址。
@@ -88,7 +96,11 @@ func (g opsGateway) submit(ctx context.Context, payload commandEnvelope) (*pb.Op
 	if len(body) > 4096 || json.Unmarshal(body, &evidence) != nil || evidence.RequestID != payload.RequestID {
 		return nil, opsUnavailable
 	}
-	receipt := &pb.OpsReceipt{DeviceNo: payload.DeviceNo, RequestId: payload.RequestID, Status: evidence.Status, SentAtMs: evidence.SentAtMs, AckAtMs: evidence.AckAtMs}
+	receipt := &pb.OpsReceipt{DeviceNo: payload.DeviceNo, RequestId: payload.RequestID, Status: evidence.Status, SentAtMs: evidence.SentAtMs, AckAtMs: evidence.AckAtMs, AckCode: evidence.AckCode, PrescriptionNo: evidence.PrescriptionNo}
+	// 旧运维协议允许缺省回显编号。律动指令必须回显设备编号并提供与请求对应的应答证据。
+	if payload.Command == "rhythm" && (evidence.DeviceNo != payload.DeviceNo || !model.MatchRhythmReceipt(payload.Protocol, payload.PrescriptionNo, receipt)) {
+		return nil, opsUnavailable
+	}
 	if !validReceipt(receipt) {
 		return nil, opsUnavailable
 	}
@@ -121,7 +133,12 @@ func dispatchCommand(ctx context.Context, s *svc.ServiceContext, a *pb.DeviceAcc
 	if !reservation.Fresh {
 		return reservation.Command, nil
 	}
-	receipt, err := gateway.submit(ctx, commandEnvelope{DeviceNo: reservation.No, RequestID: requestID, Command: command, ModeValue: mode})
+	return gateway.deliver(ctx, s, id, commandEnvelope{DeviceNo: reservation.No, RequestID: requestID, Command: command, ModeValue: mode})
+}
+
+// deliver 只提交已在本地成功预留的新指令，确认设备证据前不改变流水状态。
+func (g opsGateway) deliver(ctx context.Context, s *svc.ServiceContext, id int64, payload commandEnvelope) (*pb.OpsCommand, error) {
+	receipt, err := g.submit(ctx, payload)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +147,7 @@ func dispatchCommand(ctx context.Context, s *svc.ServiceContext, a *pb.DeviceAcc
 		if _, err := o.Settle(ctx, receipt); err != nil {
 			return nil, err
 		}
-		list, err := o.Commands(ctx, id, requestID, 1, 1)
+		list, err := o.Commands(ctx, id, payload.RequestID, 1, 1)
 		if err != nil {
 			return nil, err
 		}

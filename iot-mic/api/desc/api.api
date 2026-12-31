@@ -31,6 +31,7 @@ import (
 	"rhythm/legacy.api"
 	"rhythm/drafts.api"
 	"rhythm/releases.api"
+	"rhythm/execute.api"
 	"rhythm/media.api"
 	"platform/platform.api"
 	"integration/integration.api"
@@ -65,3 +66,4 @@ service gateway-api {
 	@handler Ready
 	get /health/ready returns (InternalStatus)
 }
+

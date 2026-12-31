@@ -42,7 +42,7 @@ func Validate(client, action string, deviceID *int64, writeFields []string) bool
 		}
 		switch resource {
 		case "device_catalog", "device_telemetry", "device_command", "device_fault", "location_policy", "location", "ota",
-			"rhythm", "rhythm_legacy", "rhythm_media":
+			"rhythm", "rhythm_legacy", "rhythm_media", "rhythm_device":
 			return false
 		}
 		return resource != "device" && resource != "firmware" && deviceID == nil && len(writeFields) == 0

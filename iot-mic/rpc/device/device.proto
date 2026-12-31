@@ -708,6 +708,8 @@ message OpsReceipt {
   string status = 3; // sent、ack、timeout、failed。
   optional int64 sent_at_ms = 4;
   optional int64 ack_at_ms = 5;
+  string ack_code = 6; // 律动模式使用 09C6，动态处方使用 09CB。
+  optional int32 prescription_no = 7;
 }
 
 // OpsEventResult 仅在事件推进业务状态时返回已应用。
@@ -1099,8 +1101,42 @@ message RhythmReferences {
 // RhythmReferenceState 只有全部引用均可用时才通过。
 message RhythmReferenceState { bool valid = 1; }
 
+// RhythmDeviceRequest 按本次有效授权查询设备实际型号和能力。
+message RhythmDeviceRequest {
+  DeviceAccess access = 1;
+  optional int64 device_id = 2;
+}
+
+// RhythmDeviceProfile 仅返回适配所需的已启用型号和生效能力。
+message RhythmDeviceProfile {
+  optional int64 model_id = 1;
+  repeated string capabilities = 2;
+}
+
+// RhythmDispatchRequest 只接受律动服务从已发布目录生成的协议参数，预留时复查设备快照。
+message RhythmDispatchRequest {
+  DeviceAccess access = 1;
+  optional int64 device_id = 2;
+  string request_id = 3;
+  optional int64 version_id = 4;
+  optional int64 level_id = 5;
+  repeated int64 model_ids = 6;
+  repeated string required_capabilities = 7;
+  string protocol = 8;
+  int32 static_rate = 9;
+  int32 total_minutes = 10;
+  int32 prescription_no = 11;
+  string payload_hex = 12;
+  optional int64 expected_model_id = 13;
+  repeated string expected_capabilities = 14;
+}
+
 // Device 提供设备状态、授权查询和产品目录管理。
 service Device {
+  // GetRhythmDevice 返回当前设备的适配信息。
+  rpc GetRhythmDevice(RhythmDeviceRequest) returns (RhythmDeviceProfile);
+  // DispatchRhythmLevel 复核实际能力并按请求号登记和分派档位。
+  rpc DispatchRhythmLevel(RhythmDispatchRequest) returns (OpsCommand);
   // ValidateRhythmReferences 受理律动服务的型号和能力有效性校验。
   rpc ValidateRhythmReferences(RhythmReferences) returns (RhythmReferenceState);
   // Check 检查设备服务是否就绪。
