@@ -44,6 +44,15 @@ Middlewares:
       - /platform.Platform/IssuePrivateFileLink
       - /platform.Platform/DownloadPrivateFile
       - /platform.Platform/DeletePrivateFile
+      - /platform.Platform/ListPlatformJobs
+      - /platform.Platform/CreatePlatformJob
+      - /platform.Platform/UpdatePlatformJob
+      - /platform.Platform/SetPlatformJobEnabled
+      - /platform.Platform/TriggerPlatformJob
+      - /platform.Platform/ListPlatformJobLogs
+      - /platform.Platform/PreviewPlatformRetention
+      - /platform.Platform/ApplyPlatformRetention
+      - /platform.Platform/PurgePlatformLogs
 Log:
   Mode: file
   Encoding: json

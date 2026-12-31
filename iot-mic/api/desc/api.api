@@ -37,6 +37,7 @@ import (
 	"platform/observe.api"
 	"platform/settings.api"
 	"platform/files.api"
+	"platform/jobs.api"
 	"integration/integration.api"
 	"integration/open/health.api"
 )

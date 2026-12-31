@@ -592,6 +592,165 @@ message PrivateFileContent {
   bytes content = 4;
 }
 
+// JobPage 查询任务定义。
+message JobPage {
+  int64 actor_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  string keyword = 4;
+  optional bool enabled = 5;
+}
+
+// JobCreate 创建任务并默认停用。
+message JobCreate {
+  int64 actor_id = 1;
+  bool can_manage_retention = 2;
+  string code = 3;
+  string name = 4;
+  string handler_key = 5;
+  string cron_expr = 6;
+  string timezone = 7;
+  optional int32 timeout_seconds = 8;
+  optional int32 max_retries = 9;
+  optional int32 retry_delay_seconds = 10;
+  string overlap_policy = 11;
+}
+
+// JobUpdate 编辑停用任务的调度配置。
+message JobUpdate {
+  int64 actor_id = 1;
+  bool can_manage_retention = 2;
+  optional int64 id = 3;
+  string name = 4;
+  string handler_key = 5;
+  string cron_expr = 6;
+  string timezone = 7;
+  optional int32 timeout_seconds = 8;
+  optional int32 max_retries = 9;
+  optional int32 retry_delay_seconds = 10;
+  string overlap_policy = 11;
+}
+
+// JobSwitch 启用或停用自动调度。
+message JobSwitch {
+  int64 actor_id = 1;
+  bool can_manage_retention = 2;
+  optional int64 id = 3;
+  optional bool enabled = 4;
+}
+
+// JobTrigger 以请求号幂等触发任务。
+message JobTrigger {
+  int64 actor_id = 1;
+  bool can_manage_retention = 2;
+  optional int64 id = 3;
+  string request_id = 4;
+}
+
+// JobView 展示任务定义和下次调度时间，时间为 Unix 秒。
+message JobView {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string handler_key = 4;
+  string cron_expr = 5;
+  string timezone = 6;
+  int32 timeout_seconds = 7;
+  int32 max_retries = 8;
+  int32 retry_delay_seconds = 9;
+  string overlap_policy = 10;
+  bool enabled = 11;
+  optional int64 next_run_at = 12;
+}
+
+// JobList 展示任务列表和服务支持的处理器。
+message JobList {
+  int64 total = 1;
+  repeated JobView items = 2;
+  repeated string handlers = 3;
+}
+
+// JobSaved 返回任务主键和内部审计字段名。
+message JobSaved {
+  int64 id = 1;
+  repeated string changed_fields = 2;
+}
+
+// JobTriggered 返回首次尝试的流水及是否新登记。
+message JobTriggered {
+  int64 id = 1;
+  string run_key = 2;
+  string status = 3;
+  bool created = 4;
+}
+
+// JobLogPage 按任务、运行批次或状态查询执行记录。
+message JobLogPage {
+  int64 actor_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  optional int64 job_id = 4;
+  string run_key = 5;
+  string status = 6;
+}
+
+// JobLogView 展示每次执行的脱敏信息，时间为 Unix 秒。
+message JobLogView {
+  int64 id = 1;
+  int64 job_id = 2;
+  string run_key = 3;
+  int32 attempt = 4;
+  string trigger_type = 5;
+  string status = 6;
+  int64 scheduled_at = 7;
+  optional int64 started_at = 8;
+  optional int64 finished_at = 9;
+  optional int64 expires_at = 10;
+  string summary = 11;
+}
+
+// JobLogList 分页返回任务执行记录。
+message JobLogList {
+  int64 total = 1;
+  repeated JobLogView items = 2;
+}
+
+// RetentionQuery 预览保留设置和清理范围。
+message RetentionQuery {
+  int64 actor_id = 1;
+  string kind = 2;
+  int32 days = 3;
+}
+
+// RetentionApply 明确为一批未设置期限的已结束记录设置保留天数。
+message RetentionApply {
+  int64 actor_id = 1;
+  string kind = 2;
+  int32 days = 3;
+  int32 limit = 4;
+  bool confirmed = 5;
+}
+
+// RetentionPurge 明确同意清理一批已过期记录。
+message RetentionPurge {
+  int64 actor_id = 1;
+  string kind = 2;
+  int32 limit = 3;
+  bool confirmed = 4;
+}
+
+// RetentionCounts 显示未设期限、按当前天数立即过期及已到期数量。
+message RetentionCounts {
+  int64 unset = 1;
+  int64 would_expire = 2;
+  int64 expired = 3;
+}
+
+// RetentionBatch 返回本次实际处理的记录数。
+message RetentionBatch {
+  int64 affected = 1;
+}
+
 // Platform 管理系统配置、私有文件、审计、任务、通知及服务监控。
 service Platform {
   // StoreRhythmMedia 登记并回读核验私有律动媒体。
@@ -679,4 +838,23 @@ service Platform {
   rpc DownloadPrivateFile(PrivateFileDownload) returns (PrivateFileContent);
   // DeletePrivateFile 标记删除并返回删除时间。
   rpc DeletePrivateFile(PrivateFileTarget) returns (PrivateFileInfo);
+
+  // ListPlatformJobs 分页查看任务和可选处理器。
+  rpc ListPlatformJobs(JobPage) returns (JobList);
+  // CreatePlatformJob 新增停用任务。
+  rpc CreatePlatformJob(JobCreate) returns (JobSaved);
+  // UpdatePlatformJob 修改停用任务。
+  rpc UpdatePlatformJob(JobUpdate) returns (JobSaved);
+  // SetPlatformJobEnabled 设置自动调度状态。
+  rpc SetPlatformJobEnabled(JobSwitch) returns (JobSaved);
+  // TriggerPlatformJob 手动触发任务。
+  rpc TriggerPlatformJob(JobTrigger) returns (JobTriggered);
+  // ListPlatformJobLogs 查看执行尝试与重试结果。
+  rpc ListPlatformJobLogs(JobLogPage) returns (JobLogList);
+  // PreviewPlatformRetention 预览日志保留范围。
+  rpc PreviewPlatformRetention(RetentionQuery) returns (RetentionCounts);
+  // ApplyPlatformRetention 为一批未设期限记录设置保留天数。
+  rpc ApplyPlatformRetention(RetentionApply) returns (RetentionBatch);
+  // PurgePlatformLogs 分批清理已到期日志。
+  rpc PurgePlatformLogs(RetentionPurge) returns (RetentionBatch);
 }

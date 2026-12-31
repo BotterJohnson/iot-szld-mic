@@ -7,6 +7,7 @@ import (
 	"github.com/BotterJohnson/iot-szld-mic/internal/errtrace"
 	"github.com/BotterJohnson/iot-szld-mic/internal/localdev"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/platform/internal/config"
+	"github.com/BotterJohnson/iot-szld-mic/rpc/platform/internal/jobs"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/platform/internal/server"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/platform/internal/svc"
 	"github.com/BotterJohnson/iot-szld-mic/rpc/platform/pb/pb"
@@ -40,5 +41,8 @@ func main() {
 	defer s.Stop()
 
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
+	// 平台持有调度循环，随 RPC 主程序退出停止领取并等待正在执行的尝试。
+	stopJobs := jobs.Start(ctx)
+	defer stopJobs()
 	s.Start()
 }

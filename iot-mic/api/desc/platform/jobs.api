@@ -1,0 +1,280 @@
+// JobPage 查询任务定义。
+type JobPage {
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    Keyword string `form:"keyword,optional"`
+    Enabled *bool `form:"enabled,optional"`
+}
+
+// JobCreate 创建任务并默认停用。
+type JobCreate {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    HandlerKey string `json:"handlerKey"`
+    CronExpr string `json:"cronExpr"`
+    Timezone string `json:"timezone,optional"`
+    TimeoutSeconds *int32 `json:"timeoutSeconds,optional"`
+    MaxRetries *int32 `json:"maxRetries,optional"`
+    RetryDelaySeconds *int32 `json:"retryDelaySeconds,optional"`
+    OverlapPolicy string `json:"overlapPolicy,optional"`
+}
+
+// JobUpdate 编辑停用任务的调度配置。
+type JobUpdate {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    HandlerKey string `json:"handlerKey"`
+    CronExpr string `json:"cronExpr"`
+    Timezone string `json:"timezone,optional"`
+    TimeoutSeconds *int32 `json:"timeoutSeconds,optional"`
+    MaxRetries *int32 `json:"maxRetries,optional"`
+    RetryDelaySeconds *int32 `json:"retryDelaySeconds,optional"`
+    OverlapPolicy string `json:"overlapPolicy,optional"`
+}
+
+// JobSwitch 启用或停用自动调度。
+type JobSwitch {
+    Id string `path:"id" json:"-"`
+    Enabled *bool `json:"enabled"`
+}
+
+// JobTrigger 以请求号幂等触发任务。
+type JobTrigger {
+    Id string `path:"id" json:"-"`
+    RequestId string `json:"requestId"`
+}
+
+// JobView 展示任务定义和下次调度时间，时间为 Unix 秒。
+type JobView {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    HandlerKey string `json:"handlerKey"`
+    CronExpr string `json:"cronExpr"`
+    Timezone string `json:"timezone"`
+    TimeoutSeconds int32 `json:"timeoutSeconds"`
+    MaxRetries int32 `json:"maxRetries"`
+    RetryDelaySeconds int32 `json:"retryDelaySeconds"`
+    OverlapPolicy string `json:"overlapPolicy"`
+    Enabled bool `json:"enabled"`
+    NextRunAt *int64 `json:"nextRunAt,omitempty"`
+}
+
+// JobList 展示任务列表和服务支持的处理器。
+type JobList {
+    Total int64 `json:"total"`
+    Items []JobView `json:"items"`
+    Handlers []string `json:"handlers"`
+}
+
+// JobSaved 返回任务主键和内部审计字段名。
+type JobSaved {
+    Id string `json:"id"`
+}
+
+// JobTriggered 返回首次尝试的流水及是否新登记。
+type JobTriggered {
+    Id string `json:"id"`
+    RunKey string `json:"runKey"`
+    Status string `json:"status"`
+    Created bool `json:"created"`
+}
+
+// JobLogPage 按任务、运行批次或状态查询执行记录。
+type JobLogPage {
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    JobId string `form:"jobId,optional"`
+    RunKey string `form:"runKey,optional"`
+    Status string `form:"status,optional"`
+}
+
+// JobLogView 展示每次执行的脱敏信息，时间为 Unix 秒。
+type JobLogView {
+    Id string `json:"id"`
+    JobId string `json:"jobId"`
+    RunKey string `json:"runKey"`
+    Attempt int32 `json:"attempt"`
+    TriggerType string `json:"triggerType"`
+    Status string `json:"status"`
+    ScheduledAt int64 `json:"scheduledAt"`
+    StartedAt *int64 `json:"startedAt,omitempty"`
+    FinishedAt *int64 `json:"finishedAt,omitempty"`
+    ExpiresAt *int64 `json:"expiresAt,omitempty"`
+    Summary string `json:"summary"`
+}
+
+// JobLogList 分页返回任务执行记录。
+type JobLogList {
+    Total int64 `json:"total"`
+    Items []JobLogView `json:"items"`
+}
+
+// RetentionQuery 预览保留设置和清理范围。
+type RetentionQuery {
+    Kind string `form:"kind,optional"`
+    Days int32 `form:"days,optional"`
+}
+
+// RetentionApply 明确为一批未设置期限的已结束记录设置保留天数。
+type RetentionApply {
+    Kind string `json:"kind"`
+    Days int32 `json:"days"`
+    Limit int32 `json:"limit"`
+    Confirmed bool `json:"confirmed"`
+}
+
+// RetentionPurge 明确同意清理一批已过期记录。
+type RetentionPurge {
+    Kind string `json:"kind"`
+    Limit int32 `json:"limit"`
+    Confirmed bool `json:"confirmed"`
+}
+
+// RetentionCounts 显示未设期限、按当前天数立即过期及已到期数量。
+type RetentionCounts {
+    Unset int64 `json:"unset"`
+    WouldExpire int64 `json:"wouldExpire"`
+    Expired int64 `json:"expired"`
+}
+
+// RetentionBatch 返回本次实际处理的记录数。
+type RetentionBatch {
+    Affected int64 `json:"affected"`
+}
+
+// JobListResponse 封装管理端响应和追踪号。
+type JobListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data JobList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// JobSavedResponse 封装管理端响应和追踪号。
+type JobSavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data JobSaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// JobTriggeredResponse 封装管理端响应和追踪号。
+type JobTriggeredResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data JobTriggered `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// JobLogListResponse 封装管理端响应和追踪号。
+type JobLogListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data JobLogList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RetentionCountsResponse 封装管理端响应和追踪号。
+type RetentionCountsResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RetentionCounts `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RetentionBatchResponse 封装管理端响应和追踪号。
+type RetentionBatchResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RetentionBatch `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: platformjobs
+    authType: Bearer
+    tags: "系统任务与日志保留"
+)
+service gateway-api {
+    @doc (
+        summary: "分页查看任务和可选处理器"
+        description: "需要 platform_job.read。按任务编码、名称、启用状态检索。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPlatformJobs
+    get /api/v1/platform/jobs (JobPage) returns (JobListResponse)
+
+    @doc (
+        summary: "新增停用任务"
+        description: "需要 platform_job.write。仅允许服务注册处理器和有效五段式 Cron。清理处理器另需 platform_retention.manage。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreatePlatformJob
+    post /api/v1/platform/jobs (JobCreate) returns (JobSavedResponse)
+
+    @doc (
+        summary: "修改停用任务"
+        description: "需要 platform_job.write。编码不变，存在待执行或运行记录时无法修改。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdatePlatformJob
+    put /api/v1/platform/jobs/:id (JobUpdate) returns (JobSavedResponse)
+
+    @doc (
+        summary: "设置自动调度状态"
+        description: "需要 platform_job.write。启用前复核处理器、时区、调度及重试配置。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler SetPlatformJobEnabled
+    put /api/v1/platform/jobs/:id/enabled (JobSwitch) returns (JobSavedResponse)
+
+    @doc (
+        summary: "手动触发任务"
+        description: "需要 platform_job.run。仅允许已启用任务。请求号在同任务内幂等，返回已登记的首次尝试。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler TriggerPlatformJob
+    post /api/v1/platform/jobs/:id/trigger (JobTrigger) returns (JobTriggeredResponse)
+
+    @doc (
+        summary: "查看执行尝试与重试结果"
+        description: "需要 platform_job_log.read。按任务、运行批次和状态查询脱敏摘要。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPlatformJobLogs
+    get /api/v1/platform/job-logs (JobLogPage) returns (JobLogListResponse)
+
+    @doc (
+        summary: "预览日志保留范围"
+        description: "需要 platform_retention.manage。类型为 login、operation 或 job，天数只用于预览，不改动到期时间。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler PreviewPlatformRetention
+    get /api/v1/platform/log-retention/preview (RetentionQuery) returns (RetentionCountsResponse)
+
+    @doc (
+        summary: "为一批未设期限记录设置保留天数"
+        description: "需要 platform_retention.manage。显式确认，按发生或结束时间计算到期时间，不改已有期限。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ApplyPlatformRetention
+    post /api/v1/platform/log-retention/apply (RetentionApply) returns (RetentionBatchResponse)
+
+    @doc (
+        summary: "分批清理已到期日志"
+        description: "需要 platform_retention.manage。仅显式确认后删除已到期且已结束的记录，保留无期限记录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler PurgePlatformLogs
+    post /api/v1/platform/log-retention/purge (RetentionPurge) returns (RetentionBatchResponse)
+}
