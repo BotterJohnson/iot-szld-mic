@@ -21,6 +21,21 @@ Middlewares:
       - /rhythm.Rhythm/ListLegacyPrescriptions
       - /rhythm.Rhythm/CreateLegacyPrescription
       - /rhythm.Rhythm/UpdateLegacyPrescription
+      - /rhythm.Rhythm/ListRhythmVersions
+      - /rhythm.Rhythm/GetRhythmVersion
+      - /rhythm.Rhythm/CreateRhythmDraft
+      - /rhythm.Rhythm/UpdateRhythmDraft
+      - /rhythm.Rhythm/CreateRhythmCategory
+      - /rhythm.Rhythm/ReviseRhythmCategory
+      - /rhythm.Rhythm/UpdateRhythmCategory
+      - /rhythm.Rhythm/RemoveRhythmCategory
+      - /rhythm.Rhythm/SaveRhythmMode
+      - /rhythm.Rhythm/RemoveRhythmMode
+      - /rhythm.Rhythm/SaveRhythmLevel
+      - /rhythm.Rhythm/RemoveRhythmLevel
+      - /rhythm.Rhythm/PreviewRhythmLevel
+      - /rhythm.Rhythm/SetRhythmFit
+      - /rhythm.Rhythm/PreviewRhythmFit
 Log:
   Mode: file
   Encoding: json

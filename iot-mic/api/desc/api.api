@@ -29,6 +29,7 @@ import (
 	"device/ota.api"
 	"rhythm/rhythm.api"
 	"rhythm/legacy.api"
+	"rhythm/drafts.api"
 	"rhythm/media.api"
 	"platform/platform.api"
 	"integration/integration.api"

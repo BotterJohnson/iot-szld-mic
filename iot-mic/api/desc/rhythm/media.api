@@ -41,6 +41,7 @@ type RhythmMediaContentResponse {
 
 @server (
     group: rhythmmedia
+    authType: Bearer
     tags: "律动媒体"
     maxBytes: 4194304
 )

@@ -196,6 +196,241 @@ message LegacyRxList {
   repeated LegacyRx items = 2;
 }
 
+// RhythmVersionQuery 分页检索版本号、名称及状态。
+message RhythmVersionQuery {
+  int64 actor_id = 1;
+  string keyword = 2;
+  string status = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+// RhythmVersionTarget 读取指定版本的完整目录。
+message RhythmVersionTarget {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+}
+
+// RhythmDraftCreate 创建版本草稿，按需复制某个来源版本。
+message RhythmDraftCreate {
+  int64 actor_id = 1;
+  string version = 2;
+  string name = 3;
+  optional int64 source_id = 4;
+}
+
+// RhythmDraftUpdate 编辑草稿版本号和名称。
+message RhythmDraftUpdate {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string version = 3;
+  string name = 4;
+}
+
+// RhythmCategoryCreate 在草稿末端或指定顺序新增分类修订。
+message RhythmCategoryCreate {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string code = 3;
+  string name = 4;
+  string name_en = 5;
+  string icon = 6;
+  int32 sort_order = 7;
+}
+
+// RhythmCategoryTarget 选择当前版本中的分类。
+message RhythmCategoryTarget {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 category_id = 3;
+}
+
+// RhythmCategoryUpdate 调整目录顺序，可选替换未冻结修订的名称和图标。
+message RhythmCategoryUpdate {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 category_id = 3;
+  optional int32 sort_order = 4;
+  RhythmCategoryContent content = 5;
+}
+
+// RhythmCategoryContent 完整分类文案及可选图标，空串清除英文名或图标。
+message RhythmCategoryContent {
+  string name = 1;
+  string name_en = 2;
+  string icon = 3;
+}
+
+// RhythmModeInput 新增或完整编辑一个模式，新增时省略模式主键。
+message RhythmModeInput {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 category_id = 3;
+  optional int64 mode_id = 4;
+  string code = 5;
+  string name = 6;
+  string name_en = 7;
+  string icon = 8;
+  string background = 9;
+  int32 sort_order = 10;
+}
+
+// RhythmModeTarget 选择当前版本中的模式。
+message RhythmModeTarget {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 mode_id = 3;
+}
+
+// RhythmLevelInput 新增或完整编辑档位和连续分段，新增时省略档位主键。
+message RhythmLevelInput {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 mode_id = 3;
+  optional int64 level_id = 4;
+  string code = 5;
+  string name = 6;
+  string name_en = 7;
+  int32 static_rate = 8;
+  int32 sort_order = 9;
+  repeated RhythmSegment segments = 10;
+}
+
+// RhythmLevelTarget 选择当前版本中的档位。
+message RhythmLevelTarget {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 level_id = 3;
+}
+
+// RhythmLevelPreview 预检静态频率及有序分段，按原顺序返回问题。
+message RhythmLevelPreview {
+  int64 actor_id = 1;
+  int32 static_rate = 2;
+  repeated RhythmSegment segments = 3;
+}
+
+// RhythmSegment 分段频率单位为 0.1 Hz，位置从 1 开始。
+message RhythmSegment {
+  int32 position = 1;
+  int32 rate_tenths = 2;
+  int32 duration_minutes = 3;
+}
+
+// RhythmSegmentIssue 指明第几条输入及字段，序号 0 表示档位整体错误。
+message RhythmSegmentIssue {
+  int32 index = 1;
+  string field = 2;
+  string reason = 3;
+}
+
+// RhythmLevelCheck 预检通过时返回总分钟数，失败时返回所有字段问题。
+message RhythmLevelCheck {
+  bool valid = 1;
+  int32 total_minutes = 2;
+  repeated RhythmSegmentIssue issues = 3;
+}
+
+// RhythmFitInput 完整替换模式的型号清单及必需能力，空数组表示不限制。
+message RhythmFitInput {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 mode_id = 3;
+  repeated int64 model_ids = 4;
+  repeated string capabilities = 5;
+}
+
+// RhythmFitPreview 以模拟型号与能力预览模式适配结果，省略型号表示未知。
+message RhythmFitPreview {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 mode_id = 3;
+  optional int64 model_id = 4;
+  repeated string capabilities = 5;
+}
+
+// RhythmFitResult 模拟结果包含型号是否命中及缺失能力。
+message RhythmFitResult {
+  bool matched = 1;
+  bool model_matched = 2;
+  repeated string missing_capabilities = 3;
+}
+
+// RhythmDraftResult 返回操作对象和版本主键。
+message RhythmDraftResult {
+  int64 id = 1;
+  int64 version_id = 2;
+  repeated string changed_fields = 3;
+}
+
+// RhythmVersionSummary 版本信息，未发布时省略首次发布时间。
+message RhythmVersionSummary {
+  int64 id = 1;
+  string version = 2;
+  string name = 3;
+  string status = 4;
+  bool is_default = 5;
+  optional int64 published_at = 6;
+}
+
+// RhythmVersionList 分页版本列表。
+message RhythmVersionList {
+  int64 total = 1;
+  repeated RhythmVersionSummary items = 2;
+}
+
+// RhythmVersionDetail 有序版本目录和分类修订。
+message RhythmVersionDetail {
+  int64 id = 1;
+  string version = 2;
+  string name = 3;
+  string status = 4;
+  bool is_default = 5;
+  optional int64 published_at = 6;
+  repeated RhythmCategoryView categories = 7;
+}
+
+// RhythmCategoryView 版本中的分类修订，包含冻结状态和当前顺序。
+message RhythmCategoryView {
+  int64 id = 1;
+  string code = 2;
+  int32 revision = 3;
+  bool frozen = 4;
+  string name = 5;
+  string name_en = 6;
+  string icon = 7;
+  int32 sort_order = 8;
+  repeated RhythmModeView modes = 9;
+}
+
+// RhythmModeView 显示模式、适配条件和有序档位。
+message RhythmModeView {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string name_en = 4;
+  string icon = 5;
+  string background = 6;
+  int32 sort_order = 7;
+  repeated int64 model_ids = 8;
+  repeated string capabilities = 9;
+  repeated RhythmLevelView levels = 10;
+}
+
+// RhythmLevelView 档位保留旧静态值及视图生成的数据区，未构成完整分段时数据区为空。
+message RhythmLevelView {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string name_en = 4;
+  int32 static_rate = 5;
+  int32 sort_order = 6;
+  repeated RhythmSegment segments = 7;
+  int32 total_minutes = 8;
+  int32 prescription_no = 9;
+  string payload_hex = 10;
+}
+
 // Rhythm 维护律动版本、设备模式和处方。
 service Rhythm {
   // Check 保持原有服务就绪探测。
@@ -219,4 +454,35 @@ service Rhythm {
   rpc CreateLegacyPrescription(LegacyNewRx) returns (LegacySaved);
   // UpdateLegacyPrescription 修改二级处方。
   rpc UpdateLegacyPrescription(LegacyEditRx) returns (LegacySaved);
+
+  // ListRhythmVersions 分页查看律动版本。
+  rpc ListRhythmVersions(RhythmVersionQuery) returns (RhythmVersionList);
+  // GetRhythmVersion 查看律动版本目录。
+  rpc GetRhythmVersion(RhythmVersionTarget) returns (RhythmVersionDetail);
+  // CreateRhythmDraft 新建律动草稿。
+  rpc CreateRhythmDraft(RhythmDraftCreate) returns (RhythmDraftResult);
+  // UpdateRhythmDraft 编辑律动草稿。
+  rpc UpdateRhythmDraft(RhythmDraftUpdate) returns (RhythmDraftResult);
+  // CreateRhythmCategory 新增律动分类。
+  rpc CreateRhythmCategory(RhythmCategoryCreate) returns (RhythmDraftResult);
+  // ReviseRhythmCategory 复制分类为新修订。
+  rpc ReviseRhythmCategory(RhythmCategoryTarget) returns (RhythmDraftResult);
+  // UpdateRhythmCategory 编辑分类与目录顺序。
+  rpc UpdateRhythmCategory(RhythmCategoryUpdate) returns (RhythmDraftResult);
+  // RemoveRhythmCategory 移出律动分类。
+  rpc RemoveRhythmCategory(RhythmCategoryTarget) returns (RhythmDraftResult);
+  // SaveRhythmMode 保存律动模式。
+  rpc SaveRhythmMode(RhythmModeInput) returns (RhythmDraftResult);
+  // RemoveRhythmMode 移除律动模式。
+  rpc RemoveRhythmMode(RhythmModeTarget) returns (RhythmDraftResult);
+  // SaveRhythmLevel 保存档位及分段。
+  rpc SaveRhythmLevel(RhythmLevelInput) returns (RhythmDraftResult);
+  // RemoveRhythmLevel 移除档位及分段。
+  rpc RemoveRhythmLevel(RhythmLevelTarget) returns (RhythmDraftResult);
+  // PreviewRhythmLevel 预检档位分段。
+  rpc PreviewRhythmLevel(RhythmLevelPreview) returns (RhythmLevelCheck);
+  // SetRhythmFit 设置模式适配条件。
+  rpc SetRhythmFit(RhythmFitInput) returns (RhythmDraftResult);
+  // PreviewRhythmFit 模拟型号与能力适配。
+  rpc PreviewRhythmFit(RhythmFitPreview) returns (RhythmFitResult);
 }

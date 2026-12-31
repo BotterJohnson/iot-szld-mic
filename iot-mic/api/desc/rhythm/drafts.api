@@ -1,0 +1,401 @@
+// RhythmVersionQuery 分页检索版本号、名称及状态。
+type RhythmVersionQuery {
+    Keyword string `form:"keyword,optional"`
+    Status string `form:"status,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// RhythmVersionTarget 读取指定版本的完整目录。
+type RhythmVersionTarget {
+    Id string `path:"id" json:"-"`
+}
+
+// RhythmDraftCreate 创建版本草稿，按需复制某个来源版本。
+type RhythmDraftCreate {
+    Version string `json:"version"`
+    Name string `json:"name"`
+    SourceId *string `json:"sourceId,omitempty"`
+}
+
+// RhythmDraftUpdate 编辑草稿版本号和名称。
+type RhythmDraftUpdate {
+    Id string `path:"id" json:"-"`
+    Version string `json:"version"`
+    Name string `json:"name"`
+}
+
+// RhythmCategoryCreate 在草稿末端或指定顺序新增分类修订。
+type RhythmCategoryCreate {
+    Id string `path:"id" json:"-"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    Icon string `json:"icon"`
+    SortOrder int32 `json:"sortOrder"`
+}
+
+// RhythmCategoryTarget 选择当前版本中的分类。
+type RhythmCategoryTarget {
+    Id string `path:"id" json:"-"`
+    CategoryId string `path:"categoryId" json:"-"`
+}
+
+// RhythmCategoryUpdate 调整目录顺序，可选替换未冻结修订的名称和图标。
+type RhythmCategoryUpdate {
+    Id string `path:"id" json:"-"`
+    CategoryId string `path:"categoryId" json:"-"`
+    SortOrder *int32 `json:"sortOrder"`
+    Content *RhythmCategoryContent `json:"content,omitempty"`
+}
+
+// RhythmCategoryContent 完整分类文案及可选图标，空串清除英文名或图标。
+type RhythmCategoryContent {
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    Icon string `json:"icon"`
+}
+
+// RhythmModeInput 新增或完整编辑一个模式，新增时省略模式主键。
+type RhythmModeInput {
+    Id string `path:"id" json:"-"`
+    CategoryId string `path:"categoryId" json:"-"`
+    ModeId *string `json:"modeId,omitempty"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    Icon string `json:"icon"`
+    Background string `json:"background"`
+    SortOrder int32 `json:"sortOrder"`
+}
+
+// RhythmModeTarget 选择当前版本中的模式。
+type RhythmModeTarget {
+    Id string `path:"id" json:"-"`
+    ModeId string `path:"modeId" json:"-"`
+}
+
+// RhythmLevelInput 新增或完整编辑档位和连续分段，新增时省略档位主键。
+type RhythmLevelInput {
+    Id string `path:"id" json:"-"`
+    ModeId string `path:"modeId" json:"-"`
+    LevelId *string `json:"levelId,omitempty"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    StaticRate int32 `json:"staticRate"`
+    SortOrder int32 `json:"sortOrder"`
+    Segments []RhythmSegment `json:"segments"`
+}
+
+// RhythmLevelTarget 选择当前版本中的档位。
+type RhythmLevelTarget {
+    Id string `path:"id" json:"-"`
+    LevelId string `path:"levelId" json:"-"`
+}
+
+// RhythmLevelPreview 预检静态频率及有序分段，按原顺序返回问题。
+type RhythmLevelPreview {
+    StaticRate int32 `json:"staticRate"`
+    Segments []RhythmSegment `json:"segments"`
+}
+
+// RhythmSegment 分段频率单位为 0.1 Hz，位置从 1 开始。
+type RhythmSegment {
+    Position int32 `json:"position"`
+    RateTenths int32 `json:"rateTenths"`
+    DurationMinutes int32 `json:"durationMinutes"`
+}
+
+// RhythmSegmentIssue 指明第几条输入及字段，序号 0 表示档位整体错误。
+type RhythmSegmentIssue {
+    Index int32 `json:"index"`
+    Field string `json:"field"`
+    Reason string `json:"reason"`
+}
+
+// RhythmLevelCheck 预检通过时返回总分钟数，失败时返回所有字段问题。
+type RhythmLevelCheck {
+    Valid bool `json:"valid"`
+    TotalMinutes int32 `json:"totalMinutes"`
+    Issues []RhythmSegmentIssue `json:"issues"`
+}
+
+// RhythmFitInput 完整替换模式的型号清单及必需能力，空数组表示不限制。
+type RhythmFitInput {
+    Id string `path:"id" json:"-"`
+    ModeId string `path:"modeId" json:"-"`
+    ModelIds []string `json:"modelIds"`
+    Capabilities []string `json:"capabilities"`
+}
+
+// RhythmFitPreview 以模拟型号与能力预览模式适配结果，省略型号表示未知。
+type RhythmFitPreview {
+    Id string `path:"id" json:"-"`
+    ModeId string `path:"modeId" json:"-"`
+    ModelId *string `json:"modelId,omitempty"`
+    Capabilities []string `json:"capabilities"`
+}
+
+// RhythmFitResult 模拟结果包含型号是否命中及缺失能力。
+type RhythmFitResult {
+    Matched bool `json:"matched"`
+    ModelMatched bool `json:"modelMatched"`
+    MissingCapabilities []string `json:"missingCapabilities"`
+}
+
+// RhythmDraftResult 返回操作对象和版本主键。
+type RhythmDraftResult {
+    Id string `json:"id"`
+    VersionId string `json:"versionId"`
+}
+
+// RhythmVersionSummary 版本信息，未发布时省略首次发布时间。
+type RhythmVersionSummary {
+    Id string `json:"id"`
+    Version string `json:"version"`
+    Name string `json:"name"`
+    Status string `json:"status"`
+    IsDefault bool `json:"isDefault"`
+    PublishedAt *int64 `json:"publishedAt,omitempty"`
+}
+
+// RhythmVersionList 分页版本列表。
+type RhythmVersionList {
+    Total int64 `json:"total"`
+    Items []RhythmVersionSummary `json:"items"`
+}
+
+// RhythmVersionDetail 有序版本目录和分类修订。
+type RhythmVersionDetail {
+    Id string `json:"id"`
+    Version string `json:"version"`
+    Name string `json:"name"`
+    Status string `json:"status"`
+    IsDefault bool `json:"isDefault"`
+    PublishedAt *int64 `json:"publishedAt,omitempty"`
+    Categories []RhythmCategoryView `json:"categories"`
+}
+
+// RhythmCategoryView 版本中的分类修订，包含冻结状态和当前顺序。
+type RhythmCategoryView {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Revision int32 `json:"revision"`
+    Frozen bool `json:"frozen"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    Icon string `json:"icon"`
+    SortOrder int32 `json:"sortOrder"`
+    Modes []RhythmModeView `json:"modes"`
+}
+
+// RhythmModeView 显示模式、适配条件和有序档位。
+type RhythmModeView {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    Icon string `json:"icon"`
+    Background string `json:"background"`
+    SortOrder int32 `json:"sortOrder"`
+    ModelIds []string `json:"modelIds"`
+    Capabilities []string `json:"capabilities"`
+    Levels []RhythmLevelView `json:"levels"`
+}
+
+// RhythmLevelView 档位保留旧静态值及视图生成的数据区，未构成完整分段时数据区为空。
+type RhythmLevelView {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn"`
+    StaticRate int32 `json:"staticRate"`
+    SortOrder int32 `json:"sortOrder"`
+    Segments []RhythmSegment `json:"segments"`
+    TotalMinutes int32 `json:"totalMinutes"`
+    PrescriptionNo int32 `json:"prescriptionNo"`
+    PayloadHex string `json:"payloadHex"`
+}
+
+// RhythmVersionListResponse 封装分页版本列表。
+type RhythmVersionListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmVersionList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RhythmVersionDetailResponse 封装有序版本目录和分类修订。
+type RhythmVersionDetailResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmVersionDetail `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RhythmDraftResultResponse 封装返回操作对象和版本主键。
+type RhythmDraftResultResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmDraftResult `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RhythmLevelCheckResponse 封装预检通过时返回总分钟数，失败时返回所有字段问题。
+type RhythmLevelCheckResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmLevelCheck `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RhythmFitResultResponse 封装模拟结果包含型号是否命中及缺失能力。
+type RhythmFitResultResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmFitResult `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: rhythmdrafts
+    authType: Bearer
+    tags: "律动草稿与适配"
+)
+service gateway-api {
+    @doc (
+        summary: "分页查看律动版本"
+        description: "需要 rhythm.read。可按版本号、名称和状态检索。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListRhythmVersions
+    get /api/v1/rhythm/versions (RhythmVersionQuery) returns (RhythmVersionListResponse)
+
+    @doc (
+        summary: "查看律动版本目录"
+        description: "需要 rhythm.read。包含分类、模式、适配条件及档位分段。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler GetRhythmVersion
+    get /api/v1/rhythm/versions/:id (RhythmVersionTarget) returns (RhythmVersionDetailResponse)
+
+    @doc (
+        summary: "新建律动草稿"
+        description: "需要 rhythm.write。可从来源版本复制，复用冻结修订，深拷贝未冻结修订。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateRhythmDraft
+    post /api/v1/rhythm/versions (RhythmDraftCreate) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "编辑律动草稿"
+        description: "需要 rhythm.write。仅可修改草稿名称与版本号。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateRhythmDraft
+    put /api/v1/rhythm/versions/:id (RhythmDraftUpdate) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "新增律动分类"
+        description: "需要 rhythm.write。按稳定编码分配修订号。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateRhythmCategory
+    post /api/v1/rhythm/versions/:id/categories (RhythmCategoryCreate) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "复制分类为新修订"
+        description: "需要 rhythm.write。提交空对象，复制所有模式、适配条件、档位与分段，只替换当前草稿关联。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ReviseRhythmCategory
+    post /api/v1/rhythm/versions/:id/categories/:categoryId/revise (RhythmCategoryTarget) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "编辑分类与目录顺序"
+        description: "需要 rhythm.write。冻结修订可调序，内容变更请先复制修订。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateRhythmCategory
+    put /api/v1/rhythm/versions/:id/categories/:categoryId (RhythmCategoryUpdate) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "移出律动分类"
+        description: "需要 rhythm.write。仅移出当前草稿，保留已发布修订。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler RemoveRhythmCategory
+    delete /api/v1/rhythm/versions/:id/categories/:categoryId (RhythmCategoryTarget) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "保存律动模式"
+        description: "需要 rhythm.write。提供模式主键时编辑对应模式，媒体为平台文件编号。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SaveRhythmMode
+    put /api/v1/rhythm/versions/:id/categories/:categoryId/modes (RhythmModeInput) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "移除律动模式"
+        description: "需要 rhythm.write。同步移除该模式的适配条件与档位分段。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler RemoveRhythmMode
+    delete /api/v1/rhythm/versions/:id/modes/:modeId (RhythmModeTarget) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "保存档位及分段"
+        description: "需要 rhythm.write。每档 1 至 64 段，频率 10 至 80，单段 1 至 255 分钟。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SaveRhythmLevel
+    put /api/v1/rhythm/versions/:id/modes/:modeId/levels (RhythmLevelInput) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "移除档位及分段"
+        description: "需要 rhythm.write。仅对草稿内未冻结修订生效。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler RemoveRhythmLevel
+    delete /api/v1/rhythm/versions/:id/levels/:levelId (RhythmLevelTarget) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "预检档位分段"
+        description: "需要 rhythm.read。逐项定位段号、频率和时长错误，预检不写入。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler PreviewRhythmLevel
+    post /api/v1/rhythm/level-preview (RhythmLevelPreview) returns (RhythmLevelCheckResponse)
+
+    @doc (
+        summary: "设置模式适配条件"
+        description: "需要 rhythm.write。两个清单都要提供，传空数组清除对应限制。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetRhythmFit
+    put /api/v1/rhythm/versions/:id/modes/:modeId/fit (RhythmFitInput) returns (RhythmDraftResultResponse)
+
+    @doc (
+        summary: "模拟型号与能力适配"
+        description: "需要 rhythm.read。预览不使用真实设备，也不触发下发。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler PreviewRhythmFit
+    post /api/v1/rhythm/versions/:id/modes/:modeId/fit-preview (RhythmFitPreview) returns (RhythmFitResultResponse)
+}
