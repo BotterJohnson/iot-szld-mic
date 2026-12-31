@@ -17,3 +17,13 @@ test("同名组只保留一个标题，保留授权入口顺序和标题", () =>
     { id: "mini", links: [links[4]] },
   ]);
 });
+
+// 两个设备入口共享一组，搜索时只保留匹配的已授权页面。
+test("设备管理独立分组并支持标题搜索", () => {
+  const devices = [
+    { route: "/devices", title: "设备列表" },
+    { route: "/device-catalog", title: "产品目录" },
+  ] as const;
+  expect(groupNavigation(devices, "")).toEqual([{ id: "device", links: devices }]);
+  expect(groupNavigation(devices, "目录")).toEqual([{ id: "device", links: [devices[1]] }]);
+});

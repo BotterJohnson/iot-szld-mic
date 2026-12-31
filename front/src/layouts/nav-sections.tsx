@@ -34,10 +34,12 @@ export function groupNavigation(links: readonly NavLink[], query: string) {
   );
 }
 
-const titles = { account: "个人中心", identity: "用户与权限", mini: "小程序" } satisfies Record<
-  GroupId,
-  string
->;
+const titles = {
+  device: "设备管理",
+  account: "个人中心",
+  identity: "用户与权限",
+  mini: "小程序",
+} satisfies Record<GroupId, string>;
 
 // 状态只保存收起的分组，未记录的组默认展开。
 function toggleGroup(collapsed: string[], id: GroupId) {

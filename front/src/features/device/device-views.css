@@ -1,0 +1,342 @@
+/* 卡片随内容区宽度重排，详情侧栏打开时沿用同一布局。 */
+.device-view-grid {
+  --device-online: #09805e;
+  --device-offline: #b64648;
+  --device-inactive: #a5530b;
+  --device-using: #7154c9;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(254px, 100%), 1fr));
+  gap: 15px;
+}
+
+.device-view-table-wrap {
+  --device-online: #09805e;
+  --device-offline: #b64648;
+  --device-inactive: #a5530b;
+  --device-using: #7154c9;
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.dark :is(.device-view-grid, .device-view-table-wrap) {
+  --device-online: #54d5ac;
+  --device-offline: #ff9495;
+  --device-inactive: #fdba74;
+  --device-using: #b7a1ff;
+}
+
+.device-view-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 15px 13px 0;
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: start;
+  box-shadow: 0 2px 5px #25446508;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.device-view-card:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--active);
+  box-shadow: 0 6px 18px #235cad14;
+}
+
+.device-view-card:hover {
+  transform: translateY(-2px);
+}
+
+.device-view-card[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--active);
+}
+
+.device-view-top,
+.device-view-ident,
+.device-view-serial,
+.device-view-bottom,
+.device-view-status {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.device-view-top {
+  justify-content: space-between;
+  gap: 6px;
+  margin-block-end: 12px;
+}
+
+.device-view-ident {
+  gap: 8px;
+}
+
+.device-view-ident strong {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.device-view-symbol {
+  display: grid;
+  flex: none;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--active);
+}
+
+.device-view-symbol svg {
+  width: 20px;
+  height: 20px;
+}
+
+.device-view-card:hover .device-view-symbol {
+  background: var(--primary);
+  color: white;
+}
+
+.device-view-name,
+.device-view-serial {
+  margin-block-end: 12px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.device-view-name,
+.device-view-serial code,
+.device-view-datum b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.device-view-serial {
+  gap: 10px;
+}
+
+.device-view-serial code,
+.device-view-table code {
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 13px;
+}
+
+.device-view-serial small,
+.device-view-datum small {
+  font-size: 12px;
+}
+
+.device-view-metrics {
+  display: flex;
+  gap: 7px;
+  margin-block-end: 14px;
+}
+
+.device-view-datum {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.device-view-datum + .device-view-datum {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 9px;
+}
+
+.device-view-datum small {
+  color: var(--secondary);
+  white-space: nowrap;
+}
+
+.device-view-datum b {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.device-view-bottom {
+  min-height: 42px;
+  gap: 6px;
+  margin-block-start: auto;
+  border-top: 1px solid var(--line);
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+.device-view-beat {
+  line-height: 1.4;
+}
+
+.device-view-beat time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.device-view-arrow {
+  width: 14px;
+  height: 14px;
+  margin-inline-start: auto;
+  color: var(--secondary);
+  transition:
+    transform 180ms ease,
+    color 180ms ease;
+}
+
+.device-view-card:hover .device-view-arrow {
+  transform: translateX(2px);
+  color: var(--active);
+}
+
+.device-view-status {
+  --device-tone: var(--secondary);
+  flex: none;
+  gap: 5px;
+  color: var(--device-tone);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.device-view-status[data-tone="green"] {
+  --device-tone: var(--device-online);
+}
+
+.device-view-status[data-tone="red"] {
+  --device-tone: var(--device-offline);
+}
+
+.device-view-status[data-tone="amber"] {
+  --device-tone: var(--device-inactive);
+}
+
+.device-view-grid [data-tone="violet"],
+.device-view-table [data-tone="violet"] {
+  color: var(--device-using);
+}
+
+.device-view-status::before {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.device-view-badge {
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--device-tone) 9%, var(--surface));
+  width: max-content;
+}
+
+.device-view-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.device-view-table :is(th, td) {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.device-view-table th {
+  background: var(--muted);
+  color: var(--secondary);
+  font-weight: 500;
+  text-align: start;
+}
+
+.device-view-table tbody tr {
+  position: relative;
+}
+
+.device-view-table tbody tr:is(:hover, [data-selected="true"], :focus-within) {
+  background: var(--accent);
+}
+
+.device-view-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.device-view-table-arrow {
+  width: 1%;
+}
+
+.device-view-row-button {
+  display: block;
+  max-width: 240px;
+  min-height: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: start;
+}
+
+.device-view-row-button span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 用按钮扩展点击范围，同时保留表格原生语义和一个键盘停靠点。 */
+.device-view-row-button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.device-view-row-button:focus-visible::after {
+  border-radius: 5px;
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+
+@media (min-width: 1531px) {
+  .device-view-card {
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 760px) {
+  .device-view-grid {
+    gap: 12px;
+  }
+
+  .device-view-table :is(th, td) {
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-view-card,
+  .device-view-arrow {
+    transition: none;
+  }
+
+  .device-view-card:hover,
+  .device-view-card:hover .device-view-arrow {
+    transform: none;
+  }
+}

@@ -140,6 +140,14 @@ const Users = lazy(
 );
 // 路由和标签共用同一组稳定的组件，避免一个 Outlet 在切页时替换所有缓存实例。
 const pages = {
+  "/devices": lazyRouteComponent(
+    // 设备查询独立加载，不预取任何设备数据。
+    () => import("@/features/device/devices"),
+  ),
+  "/device-catalog": lazyRouteComponent(
+    // 产品目录使用独立的读写权限。
+    () => import("@/features/device/catalog"),
+  ),
   "/account": lazyRouteComponent(
     // 仅在进入个人主页时加载资料、头像编辑和权限说明。
     () => import("@/features/account/home"),
@@ -171,6 +179,18 @@ const pages = {
   ),
 } satisfies Record<AccountRoute, ComponentType>;
 
+const devices = createRoute({
+  // 设备页由工作区统一核验菜单和读取权限。
+  getParentRoute: () => root,
+  path: "/devices",
+  component: pages["/devices"],
+});
+const catalog = createRoute({
+  // 产品目录入口与设备列表分别授权。
+  getParentRoute: () => root,
+  path: "/device-catalog",
+  component: pages["/device-catalog"],
+});
 const home = createRoute({
   // 由根工作区统一检查页面授权。
   getParentRoute: () => root,
@@ -232,6 +252,8 @@ export const router = createRouter({
     menus,
     permissions,
     miniUsers,
+    devices,
+    catalog,
   ]),
   trailingSlash: "never",
 });

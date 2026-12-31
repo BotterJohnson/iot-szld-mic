@@ -93,3 +93,35 @@ it("仅按服务端顺序开放已授权管理入口，撤权后移除页面", (
   profile.menus = [];
   expect(accountAccess(profile).links).toEqual([]);
 });
+
+// 设备查询与目录分别授权，候选查询和目录写入均不授予页面访问权。
+it("设备入口同时核对菜单与各自的读取权限", () => {
+  const profile: Profile = {
+    userId: "21",
+    username: "operator",
+    displayName: "",
+    roles: [],
+    permissions: ["device_scope.read", "device_catalog.write"],
+    menus: ["devices", "device-catalog"].map(
+      // 按路由构造两条互相独立的页面菜单。
+      (code, sortOrder) => ({
+        code,
+        sortOrder,
+        route: `/${code}`,
+        title: code,
+        kind: "page",
+        parentCode: "",
+        icon: "",
+      }),
+    ),
+  };
+  expect(accountAccess(profile).links).toEqual([]);
+  profile.permissions = ["device.read"];
+  expect(accountAccess(profile).links).toEqual([{ route: "/devices", title: "devices" }]);
+  profile.permissions = ["device_catalog.read"];
+  expect(accountAccess(profile).links).toEqual([
+    { route: "/device-catalog", title: "device-catalog" },
+  ]);
+  profile.menus = [];
+  expect(accountAccess(profile).links).toEqual([]);
+});

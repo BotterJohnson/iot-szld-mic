@@ -391,6 +391,7 @@ interface Query {
   pageSize?: number;
   userId?: string;
   deviceId?: string;
+  productId?: string;
 }
 
 // 业务接口仅声明方法与参数，令牌由当前会话提供。
@@ -412,6 +413,7 @@ function withQuery(path: `/api/v1/${string}`, query?: Query): `/api/v1/${string}
     "pageSize",
     "userId",
     "deviceId",
+    "productId",
   ] as const) {
     const value = query[key];
     if (value !== undefined) params.set(key, String(value));
@@ -426,9 +428,11 @@ export async function protectedRequest<T>(
   valid: (data: unknown) => data is T,
 ): Promise<T> {
   if (snapshot.status !== "authenticated") throw new ApiError("http", "请重新登录", 401);
+  // 网关的预览和组合筛选使用 POST 承载条件，仍按只读请求取消处理。
   const read =
     options.method === "GET" ||
-    (options.method === "POST" && path === "/api/v1/identity/permission-preview");
+    (options.method === "POST" &&
+      (path === "/api/v1/identity/permission-preview" || path === "/api/v1/fleet/search"));
   const caller = read ? options.signal : undefined;
   const current = scope.signal;
   const signal = AbortSignal.any([current, protectedReads.signal, ...(caller ? [caller] : [])]);

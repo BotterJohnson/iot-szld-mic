@@ -36,7 +36,7 @@ interface WorkspacePaneProps {
 // 弹层和滚动正文同属一个标签，后台整页退出焦点顺序和无障碍树。
 export function WorkspacePane({ active, route, title, children }: WorkspacePaneProps) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const management = route.startsWith("/identity/");
+  const management = !route.startsWith("/account");
   return (
     <div
       role="tabpanel"

@@ -1,0 +1,161 @@
+.device-switch button {
+  min-height: 31px;
+  cursor: pointer;
+}
+.device-metrics {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.device-metrics button {
+  display: grid;
+  align-content: start;
+  text-align: left;
+  gap: 5px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 15px;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.device-metrics button span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.device-metrics small {
+  font-size: 11px;
+  margin-left: auto;
+}
+.device-metrics strong {
+  font:
+    600 26px / 1.2 "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.6px;
+}
+.device-metrics button svg {
+  color: var(--active);
+}
+.device-metrics button:nth-child(2) svg {
+  color: var(--id-green);
+}
+.device-metrics button:nth-child(3) svg {
+  color: var(--danger);
+}
+.device-metrics button:nth-child(4) svg {
+  color: light-dark(#7450c7, #b29bfc);
+}
+.device-metrics button:nth-child(6) svg {
+  color: var(--id-amber);
+}
+.device-metrics button:disabled {
+  cursor: default;
+  color: var(--secondary);
+}
+.device-metrics button:disabled svg {
+  color: inherit;
+}
+.device-metrics button:where([aria-pressed="true"], :hover:not(:disabled)):enabled {
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--active) 45%, var(--line));
+  color: var(--active);
+}
+.device-metrics button[aria-pressed="true"] span {
+  color: inherit;
+}
+.device-metrics button:focus-visible,
+.device-switch button:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+.device-summary {
+  margin: 12px 0 16px;
+  min-height: 18px;
+}
+.devices-toolbar {
+  justify-content: space-between;
+}
+.devices-toolbar form {
+  flex: 1 1 320px;
+  max-width: 480px;
+  flex-wrap: nowrap;
+}
+.devices-toolbar .id-search {
+  flex: 1;
+  min-width: 0;
+}
+.devices-toolbar .device-filters select {
+  width: auto;
+  min-width: 0;
+  cursor: pointer;
+}
+.device-empty {
+  text-align: center;
+  color: var(--secondary);
+  padding: 60px 15px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+}
+@media (max-width: 1120px) {
+  .device-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .device-metrics button {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 600px) {
+  .device-metrics button {
+    padding: 9px 8px;
+  }
+  .device-metrics strong {
+    font-size: 21px;
+  }
+  .device-metrics button span {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .device-metrics button span svg {
+    width: 14px;
+  }
+  .devices-toolbar .device-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .device-filters .id-control {
+    font-size: 13px;
+  }
+  .devices-directory .device-switch button {
+    padding-inline: 7px;
+  }
+  .devices-toolbar form {
+    width: 100%;
+  }
+}
+@media (max-width: 430px) {
+  .device-metrics button span svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .device-metrics button {
+    transition: none;
+  }
+}
+
+.devices-toolbar button.id-button > svg {
+  flex-shrink: 0;
+}
+.devices-toolbar button[aria-label="刷新设备列表"] {
+  padding-inline: 0;
+  width: 38px;
+}

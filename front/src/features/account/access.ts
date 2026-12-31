@@ -2,6 +2,8 @@ import type { Profile } from "@/api/session";
 
 // 后端负责同角色授权筛选，前端仅接入已实现的页面和对应动作。
 const pages = {
+  "/devices": "device.read",
+  "/device-catalog": "device_catalog.read",
   "/account": "account.view",
   "/account/login-records": "login_log.view",
   "/identity/users": "user.read",

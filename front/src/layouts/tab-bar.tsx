@@ -3,9 +3,11 @@ import {
   ArrowRightToLine,
   ChevronDown,
   CircleUserRound,
+  Cpu,
   History,
   KeyRound,
   ListTree,
+  Package,
   PanelsTopLeft,
   RotateCw,
   ShieldCheck,
@@ -39,6 +41,8 @@ interface TabBarProps {
 }
 
 export const tabIcons = {
+  "/devices": Cpu,
+  "/device-catalog": Package,
   "/account": CircleUserRound,
   "/account/login-records": History,
   "/identity/users": UserRoundCog,
