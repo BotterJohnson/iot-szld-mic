@@ -9,11 +9,11 @@ import (
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/pb/pb"
 )
 
-// GrantDB 为授权选择和设备中心提供只读查询，支持使用同一测试事务。
+// GrantDB 为设备和目录查询及带 RETURNING 的目录写入提供连接池或同一测试事务。
 type GrantDB interface {
-	// QueryContext 查询授权候选设备和总数。
+	// QueryContext 查询设备或目录列表和总数。
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	// QueryRowContext 核验主键或读取单台设备快照。
+	// QueryRowContext 核验主键、读取设备快照或取回目录变更结果。
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 

@@ -43,8 +43,9 @@ func (l *AuthenticateLogic) Authenticate(in *pb.AuthenticateRequest) (*pb.Profil
 	if action != "" && !allowed(p, action) {
 		return nil, status.Error(codes.PermissionDenied, "无访问权限")
 	}
-	// 管理操作需要可追溯的实际授权来源，查询期间已撤权时拒绝继续分派。
-	if action != "account.view" && slices.Contains(adminpolicy.Actions(), action) {
+	// 目录写入同样需要实际角色和组来源，但不纳入完整管理员的必备动作。
+	// 查询期间已经撤权时，拒绝继续分派。
+	if action == "device_catalog.write" || (action != "account.view" && slices.Contains(adminpolicy.Actions(), action)) {
 		if l.svcCtx.DB == nil {
 			return nil, status.Error(codes.Unavailable, "授权来源不可用")
 		}

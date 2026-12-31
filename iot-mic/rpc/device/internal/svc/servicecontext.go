@@ -8,10 +8,11 @@ import (
 	"github.com/BotterJohnson/iot-szld-mic/rpc/device/internal/model"
 )
 
-// ServiceContext 持有设备 RPC 的配置和只读授权查询依赖。
+// ServiceContext 为设备查询和目录维护共用同一设备服务连接池。
 type ServiceContext struct {
 	Config  config.Config
 	Devices model.GrantDevices
+	Catalog model.Catalog
 	db      *sql.DB
 }
 
@@ -25,6 +26,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	return &ServiceContext{
 		Config:  c,
 		Devices: model.GrantDevices{DB: db},
+		Catalog: model.Catalog{DB: db},
 		db:      db,
 	}
 }

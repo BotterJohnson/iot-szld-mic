@@ -322,6 +322,38 @@ func checkDeviceQueryDocs(t *testing.T, spec swaggerSpec) {
 	}
 }
 
+// checkCatalogDocs 核对目录各动作的独立权限、成功类型、可选筛选项和冲突响应。
+func checkCatalogDocs(t *testing.T, spec swaggerSpec) {
+	t.Helper()
+	for _, resource := range []string{"products", "models", "hardware"} {
+		path := "/api/v1/device-catalog/" + resource
+		list := spec.Paths[path]["get"]
+		response, count := "CatalogListResponse", 4
+		if resource == "models" {
+			response, count = "CatalogModelListResponse", 5
+		}
+		if !strings.Contains(list.Description, "device_catalog.read") || len(list.Parameters) != count ||
+			!reflect.DeepEqual(list.Security, []map[string][]string{{"Bearer": {}}}) ||
+			list.Responses["200"].Schema.Ref != "#/definitions/"+response {
+			t.Errorf("%s 查询契约错误", path)
+		}
+		for _, p := range list.Parameters {
+			if p.Required || p.In != "query" {
+				t.Errorf("%s 筛选参数 %s 应为可选查询参数", path, p.Name)
+			}
+		}
+		for suffix, method := range map[string]string{"": "post", "/{id}": "put", "/{id}/status": "put"} {
+			write := spec.Paths[path+suffix][method]
+			if !strings.Contains(write.Description, "device_catalog.write") ||
+				!reflect.DeepEqual(write.Security, []map[string][]string{{"Bearer": {}}}) ||
+				write.Responses["200"].Schema.Ref != "#/definitions/CatalogWriteResponse" ||
+				write.Responses["409"].Schema.Ref != "#/definitions/BusinessError" {
+				t.Errorf("%s %s 目录写入契约错误", method, path+suffix)
+			}
+		}
+	}
+}
+
 // TestSwaggerContracts 双向核对正式路由与全量文档。仅开放文档按审核清单限制路径、方法和定义。
 func TestSwaggerContracts(t *testing.T) {
 	t.Chdir("..")
@@ -358,6 +390,7 @@ func TestSwaggerContracts(t *testing.T) {
 	checkCaptchaDoc(t, all)
 	checkIdentityDocs(t, all)
 	checkDeviceQueryDocs(t, all)
+	checkCatalogDocs(t, all)
 	checkAvatarDocs(t, all)
 	checkRegistrationDoc(t, all)
 	bearer := all.SecurityDefinitions["Bearer"]

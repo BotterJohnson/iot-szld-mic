@@ -46,7 +46,7 @@ func allowed(p *pb.Profile, action string) bool {
 		return false
 	}
 	switch action {
-	case "account.view", "login_log.view", "device.read":
+	case "account.view", "login_log.view", "device.read", "device_catalog.read", "device_catalog.write":
 		return true
 	case "login_log.source":
 		return slices.Contains(p.Permissions, "login_log.view")

@@ -8,6 +8,18 @@ Middlewares:
       - /device.Device/ValidateGrantTargets
       - /device.Device/ListDevices
       - /device.Device/GetDevice
+      - /device.Device/ListProducts
+      - /device.Device/CreateProduct
+      - /device.Device/UpdateProduct
+      - /device.Device/SetProductStatus
+      - /device.Device/ListModels
+      - /device.Device/CreateModel
+      - /device.Device/UpdateModel
+      - /device.Device/SetModelStatus
+      - /device.Device/ListHardware
+      - /device.Device/CreateHardware
+      - /device.Device/UpdateHardware
+      - /device.Device/SetHardwareStatus
 Log:
   Mode: file
   Encoding: json

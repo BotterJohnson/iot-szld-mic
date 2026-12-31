@@ -216,7 +216,8 @@ def complete_management_docs(spec):
     for path, item in spec["paths"].items():
         if path in ("/api/v1/account/avatar", "/api/v1/identity/users/{id}/avatar"):
             complete_avatar_docs(item)
-        if not path.startswith("/api/v1/identity/") and path != "/api/v1/devices":
+        catalog = path.startswith("/api/v1/device-catalog/")
+        if not catalog and not path.startswith("/api/v1/identity/") and path != "/api/v1/devices":
             continue
         for method in ("get", "delete"):
             for param in item.get(method, {}).get("parameters", []):
@@ -224,6 +225,9 @@ def complete_management_docs(spec):
                     param["in"] = "query"
                 if param["in"] == "query" and "default" in param:
                     param.pop("required", None)
+                # 目录只允许 keyword 是空字符串，选填的布尔值和主键不能显式传空。
+                if catalog and param["in"] == "query" and param["name"] != "keyword":
+                    param.pop("allowEmptyValue", None)
 
 
 # 仅在契约内容变化时更新文档，忽略 goctl 每次写入的生成时间。

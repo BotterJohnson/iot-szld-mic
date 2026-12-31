@@ -22,6 +22,7 @@ import (
 	"identity/devices.api"
 	"identity/operations.api"
 	"device/device.api"
+	"device/catalog.api"
 	"rhythm/rhythm.api"
 	"platform/platform.api"
 	"integration/integration.api"

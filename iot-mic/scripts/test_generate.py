@@ -165,6 +165,19 @@ class GenerationTest(unittest.TestCase):
         for field in ("lastHeartbeatAt", "firmwareVersion"):
             self.assertTrue(props[field]["x-nullable"])
 
+    # 目录分页可省略，布尔值与所属产品筛选提供时不能是空字符串。
+    def test_catalog_filters(self):
+        for resource in ("products", "models", "hardware"):
+            page = {"in": "query", "name": "pageSize", "required": True, "default": 20}
+            flag = {"in": "query", "name": "enabled", "allowEmptyValue": True}
+            product = {"in": "query", "name": "productId", "allowEmptyValue": True}
+            params = [page, flag] + ([product] if resource == "models" else [])
+            path = "/api/v1/device-catalog/" + resource
+            generate.complete_management_docs({"paths": {path: {"get": {"parameters": params}}}})
+            self.assertNotIn("required", page)
+            for param in params[1:]:
+                self.assertFalse(param.get("allowEmptyValue"))
+
     # 删除角色从查询参数取入口，列表有默认页码时不要求客户端显式传参。
     def test_identity_query_parameters(self):
         role = "/api/v1/identity/roles/{id}"

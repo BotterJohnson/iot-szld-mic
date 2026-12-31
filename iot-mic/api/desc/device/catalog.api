@@ -1,0 +1,224 @@
+// CatalogListRequest 按编码或名称分页检索产品或硬件字典。
+type CatalogListRequest {
+    Keyword string `form:"keyword,optional"` // 最多 128 个字符，按字面子串检索
+    Enabled *bool `form:"enabled,optional"` // 不传时包含停用项
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"` // 每页 1 到 100 条
+}
+
+// CatalogModelListRequest 按所属产品和型号自身的启用状态分页检索。
+type CatalogModelListRequest {
+    Keyword string `form:"keyword,optional"` // 最多 128 个字符，按字面子串检索
+    Enabled *bool `form:"enabled,optional"` // 不传时包含停用项
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"` // 每页 1 到 100 条
+    ProductId string `form:"productId,optional"` // 不传时包含所有产品
+}
+
+// CatalogCreateRequest 创建产品或硬件码，启用状态须显式传入。
+type CatalogCreateRequest {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+}
+
+// CatalogModelCreateRequest 创建型号，必须归属启用的产品。
+type CatalogModelCreateRequest {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled *bool `json:"enabled"`
+    ProductId string `json:"productId"`
+}
+
+// CatalogUpdateRequest 仅修改产品或硬件名称，保留稳定编码。
+type CatalogUpdateRequest {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+}
+
+// CatalogModelUpdateRequest 修改型号名称或调整所属产品，保留稳定编码。
+type CatalogModelUpdateRequest {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    ProductId string `json:"productId"`
+}
+
+// CatalogStatusRequest 显式指定目录项的启用状态。
+type CatalogStatusRequest {
+    Id string `path:"id" json:"-"`
+    Enabled *bool `json:"enabled"`
+}
+
+// CatalogItem 展示产品或硬件码，编码按文本返回。
+type CatalogItem {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled bool `json:"enabled"`
+}
+
+// CatalogModelItem 区分型号自身状态和产品状态，两者均启用才可新绑定。
+type CatalogModelItem {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    Enabled bool `json:"enabled"`
+    ProductId string `json:"productId"`
+    ProductEnabled bool `json:"productEnabled"`
+}
+
+// CatalogListData 返回过滤后的总数和当前页产品或硬件。
+type CatalogListData {
+    Total int64 `json:"total"`
+    Items []CatalogItem `json:"items"`
+}
+
+// CatalogModelListData 返回过滤后的总数和当前页型号。
+type CatalogModelListData {
+    Total int64 `json:"total"`
+    Items []CatalogModelItem `json:"items"`
+}
+
+// CatalogWriteData 返回本次创建或变更的目录主键。
+type CatalogWriteData {
+    Id string `json:"id"`
+}
+
+// CatalogListResponse 返回产品或硬件列表。
+type CatalogListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data CatalogListData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// CatalogModelListResponse 返回型号列表。
+type CatalogModelListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data CatalogModelListData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// CatalogWriteResponse 返回目录变更结果。
+type CatalogWriteResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data CatalogWriteData `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: devicecatalog
+    authType: Bearer
+    tags: "设备产品目录"
+)
+service gateway-api {
+    @doc (
+        summary: "分页查询产品系列"
+        description: "需要 device_catalog.read。按编码或名称检索，默认包含停用项。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListProducts
+    get /api/v1/device-catalog/products (CatalogListRequest) returns (CatalogListResponse)
+
+    @doc (
+        summary: "新增产品系列"
+        description: "需要 device_catalog.write。编码须唯一。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateProduct
+    post /api/v1/device-catalog/products (CatalogCreateRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "编辑产品系列"
+        description: "需要 device_catalog.write。只修改名称，编码不变。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateProduct
+    put /api/v1/device-catalog/products/:id (CatalogUpdateRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "启停产品系列"
+        description: "需要 device_catalog.write。停用保留已有记录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetProductStatus
+    put /api/v1/device-catalog/products/:id/status (CatalogStatusRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "分页查询型号"
+        description: "需要 device_catalog.read。按编码或名称检索，默认包含停用项。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListModels
+    get /api/v1/device-catalog/models (CatalogModelListRequest) returns (CatalogModelListResponse)
+
+    @doc (
+        summary: "新增型号"
+        description: "需要 device_catalog.write。所属产品必须启用。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateModel
+    post /api/v1/device-catalog/models (CatalogModelCreateRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "编辑型号"
+        description: "需要 device_catalog.write。编码不变，换绑时新产品必须启用。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateModel
+    put /api/v1/device-catalog/models/:id (CatalogModelUpdateRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "启停型号"
+        description: "需要 device_catalog.write。停用保留已有记录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetModelStatus
+    put /api/v1/device-catalog/models/:id/status (CatalogStatusRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "分页查询硬件码"
+        description: "需要 device_catalog.read。按编码或名称检索，默认包含停用项。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler ListHardware
+    get /api/v1/device-catalog/hardware (CatalogListRequest) returns (CatalogListResponse)
+
+    @doc (
+        summary: "新增硬件码"
+        description: "需要 device_catalog.write。硬件码为四位十六进制文本，统一保存为大写。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler CreateHardware
+    post /api/v1/device-catalog/hardware (CatalogCreateRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "编辑硬件码"
+        description: "需要 device_catalog.write。只修改名称，编码不变。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler UpdateHardware
+    put /api/v1/device-catalog/hardware/:id (CatalogUpdateRequest) returns (CatalogWriteResponse)
+
+    @doc (
+        summary: "启停硬件码"
+        description: "需要 device_catalog.write。停用保留已有记录。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游服务超时"
+    )
+    @handler SetHardwareStatus
+    put /api/v1/device-catalog/hardware/:id/status (CatalogStatusRequest) returns (CatalogWriteResponse)
+}

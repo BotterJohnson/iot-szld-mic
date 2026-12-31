@@ -86,7 +86,94 @@ message DeviceDetail {
   bool can_read_firmware = 8;
 }
 
-// Device 提供设备状态、授权目录和设备查询。
+// CatalogListRequest 按编码和名称查询产品或硬件字典。
+message CatalogListRequest {
+  string keyword = 1;
+  optional bool enabled = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// CatalogModelListRequest 支持按所属产品筛选型号。
+message CatalogModelListRequest {
+  string keyword = 1;
+  optional bool enabled = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+  optional int64 product_id = 5;
+}
+
+// CatalogItem 产品或硬件的稳定标识和展示属性。
+message CatalogItem {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  bool enabled = 4;
+}
+
+// CatalogModelItem 型号自身与父产品的开关独立，保留历史绑定。
+message CatalogModelItem {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  bool enabled = 4;
+  int64 product_id = 5;
+  bool product_enabled = 6;
+}
+
+// CatalogListResponse 产品或硬件检索结果及总数。
+message CatalogListResponse {
+  int64 total = 1;
+  repeated CatalogItem items = 2;
+}
+
+// CatalogModelListResponse 型号检索结果及总数。
+message CatalogModelListResponse {
+  int64 total = 1;
+  repeated CatalogModelItem items = 2;
+}
+
+// CatalogCreateRequest 新建产品或硬件条目，启用状态不可缺省。
+message CatalogCreateRequest {
+  string code = 1;
+  string name = 2;
+  optional bool enabled = 3;
+}
+
+// CatalogModelCreateRequest 新建型号且指定启用的产品。
+message CatalogModelCreateRequest {
+  string code = 1;
+  string name = 2;
+  optional bool enabled = 3;
+  optional int64 product_id = 4;
+}
+
+// CatalogUpdateRequest 只允许修改展示名称。
+message CatalogUpdateRequest {
+  optional int64 id = 1;
+  string name = 2;
+}
+
+// CatalogModelUpdateRequest 修改型号名称及所属产品，不变更型号编码。
+message CatalogModelUpdateRequest {
+  optional int64 id = 1;
+  string name = 2;
+  optional int64 product_id = 3;
+}
+
+// CatalogStatusRequest 指定目录主键和目标启用状态，保留历史零主键。
+message CatalogStatusRequest {
+  optional int64 id = 1;
+  optional bool enabled = 2;
+}
+
+// CatalogWriteResponse 返回实际落库的主键和审计所需的变更字段名。
+message CatalogWriteResponse {
+  int64 id = 1;
+  repeated string changed_fields = 2;
+}
+
+// Device 提供设备状态、授权查询和产品目录管理。
 service Device {
   // Check 检查设备服务是否就绪。
   rpc Check(CheckRequest) returns (CheckResponse);
@@ -98,4 +185,28 @@ service Device {
   rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
   // GetDevice 读取当前账号可见的设备标识、最后心跳和固件版本。
   rpc GetDevice(GetDeviceRequest) returns (DeviceDetail);
+  // ListProducts 分页查询产品系列。按编码或名称检索，默认包含停用项。
+  rpc ListProducts(CatalogListRequest) returns (CatalogListResponse);
+  // CreateProduct 新增产品系列。编码须唯一。
+  rpc CreateProduct(CatalogCreateRequest) returns (CatalogWriteResponse);
+  // UpdateProduct 编辑产品系列。只修改名称，编码不变。
+  rpc UpdateProduct(CatalogUpdateRequest) returns (CatalogWriteResponse);
+  // SetProductStatus 启停产品系列。停用保留已有记录。
+  rpc SetProductStatus(CatalogStatusRequest) returns (CatalogWriteResponse);
+  // ListModels 分页查询型号。按编码或名称检索，默认包含停用项。
+  rpc ListModels(CatalogModelListRequest) returns (CatalogModelListResponse);
+  // CreateModel 新增型号。所属产品必须启用。
+  rpc CreateModel(CatalogModelCreateRequest) returns (CatalogWriteResponse);
+  // UpdateModel 编辑型号。编码不变，换绑时新产品必须启用。
+  rpc UpdateModel(CatalogModelUpdateRequest) returns (CatalogWriteResponse);
+  // SetModelStatus 启停型号。停用保留已有记录。
+  rpc SetModelStatus(CatalogStatusRequest) returns (CatalogWriteResponse);
+  // ListHardware 分页查询硬件码。按编码或名称检索，默认包含停用项。
+  rpc ListHardware(CatalogListRequest) returns (CatalogListResponse);
+  // CreateHardware 新增硬件码。硬件码为四位十六进制文本，统一保存为大写。
+  rpc CreateHardware(CatalogCreateRequest) returns (CatalogWriteResponse);
+  // UpdateHardware 编辑硬件码。只修改名称，编码不变。
+  rpc UpdateHardware(CatalogUpdateRequest) returns (CatalogWriteResponse);
+  // SetHardwareStatus 启停硬件码。停用保留已有记录。
+  rpc SetHardwareStatus(CatalogStatusRequest) returns (CatalogWriteResponse);
 }

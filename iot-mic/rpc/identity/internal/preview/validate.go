@@ -13,6 +13,10 @@ func Validate(client, action string, deviceID *int64, writeFields []string) bool
 		strings.TrimSpace(action) != action || utf8.RuneCountInString(action) > 128 || strings.ContainsRune(action, 0) {
 		return false
 	}
+	// 产品目录仅在 Web 管理端维护，目录读写都不针对单台设备。
+	if resource == "device_catalog" {
+		return client == "web" && (operation == "read" || operation == "write") && deviceID == nil && len(writeFields) == 0
+	}
 	switch action {
 	case "device.read", "firmware.upgrade":
 		return deviceID != nil && len(writeFields) == 0

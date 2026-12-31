@@ -32,6 +32,13 @@ func TestValidate(t *testing.T) {
 		{"web", "firmware.upgrade", &negative, nil, true},
 		{"web", "firmware.unknown", nil, nil, false},
 		{"web", "device.unknown", nil, nil, false},
+		{"web", "device_catalog.read", nil, nil, true},
+		{"web", "device_catalog.write", nil, nil, true},
+		{"web", "device_catalog.read", &zero, nil, false},
+		{"web", "device_catalog.write", nil, []string{"name"}, false},
+		{"mini", "device_catalog.read", nil, nil, false},
+		{"mini", "device_catalog.write", nil, nil, false},
+		{"web", "device_catalog.delete", nil, nil, false},
 	} {
 		if preview.Validate(tc.client, tc.action, tc.device, tc.fields) != tc.valid {
 			t.Errorf("参数校验不符，测试动作 %q，预期 %t", tc.action, tc.valid)
