@@ -1,0 +1,27 @@
+/.tools/
+/bin/
+/logs/
+/.run/
+/.env
+/swagger/ui/
+
+# goctl 与 protoc 生成的文件。保留契约、业务实现和模型扩展。
+/api/internal/handler/routes.go
+/api/internal/types/types.go
+/rpc/*/internal/model/*_model_gen.go
+/rpc/*/pb/**/*.pb.go
+/rpc/identity/identity/identity.go
+/rpc/device/device/device.go
+/rpc/rhythm/rhythm/rhythm.go
+/rpc/platform/platform/platform.go
+/rpc/integration/integration/integration.go
+/rpc/identity/internal/server/identityserver.go
+/rpc/device/internal/server/deviceserver.go
+/rpc/rhythm/internal/server/rhythmserver.go
+/rpc/platform/internal/server/platformserver.go
+/rpc/integration/internal/server/integrationserver.go
+/swagger/internal/swagger.json
+/swagger/open/swagger.json
+
+# generate.py 在模块根目录创建的临时模型目录。
+/tmp????????/*/model/

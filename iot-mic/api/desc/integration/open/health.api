@@ -1,0 +1,20 @@
+type OpenStatus {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Ready bool `json:"ready"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: open
+    tags: "外部集成"
+)
+service gateway-api {
+    @doc (
+        schemes: "http"
+        responses: "200-可用<br>503-服务暂不可用"
+        summary: "检查开放平台可用性"
+    )
+    @handler OpenHealth
+    get /open/v1/health returns (OpenStatus)
+}

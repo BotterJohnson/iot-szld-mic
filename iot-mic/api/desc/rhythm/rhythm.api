@@ -1,0 +1,13 @@
+@server (
+    group: rhythm
+    tags: "律动与处方"
+)
+service gateway-api {
+    @doc (
+        schemes: "http"
+        responses: "200-可用<br>503-服务暂不可用"
+        summary: "检查律动与处方服务"
+    )
+    @handler RhythmHealth
+    get /health/services/rhythm returns (InternalStatus)
+}

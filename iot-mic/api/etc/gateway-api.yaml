@@ -1,0 +1,42 @@
+Name: gateway
+Mode: dev
+Host: 127.0.0.1
+Port: 18080
+Timeout: 3500
+Log:
+  Mode: file
+  Encoding: json
+  Path: logs/gateway
+  Rotation: size
+  MaxSize: 50
+  KeepDays: 7
+  MaxBackups: 5
+  Compress: true
+DevServer:
+  Enabled: true
+  Host: 127.0.0.1
+  Port: 19100
+  EnableMetrics: true
+  EnablePprof: false
+Identity:
+  Endpoints: [127.0.0.1:18101]
+  NonBlock: true
+  Timeout: 1000
+Device:
+  Endpoints: [127.0.0.1:18102]
+  NonBlock: true
+  Timeout: 1000
+Rhythm:
+  Endpoints: [127.0.0.1:18103]
+  NonBlock: true
+  Timeout: 1000
+Platform:
+  Endpoints: [127.0.0.1:18104]
+  NonBlock: true
+  Timeout: 1000
+Integration:
+  Endpoints: [127.0.0.1:18105]
+  NonBlock: true
+  Timeout: 1000
+InternalDocs: true
+OpenDocs: true

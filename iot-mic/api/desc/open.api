@@ -1,0 +1,12 @@
+syntax = "v1"
+
+info (
+  title: "设备云开放平台 API"
+  version: "v1"
+  schemes: "http"
+  host: "127.0.0.1:18080"
+  useDefinitions: true
+)
+
+// 仅导入经批准的对外契约。
+import "integration/open/health.api"

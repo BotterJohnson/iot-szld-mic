@@ -1,0 +1,48 @@
+syntax = "v1"
+
+info (
+	title:          "设备云管理平台 API"
+	version:        "v1"
+	schemes:        "http"
+	host:           "127.0.0.1:18080"
+	useDefinitions: true
+)
+
+import (
+	"identity/identity.api"
+	"device/device.api"
+	"rhythm/rhythm.api"
+	"platform/platform.api"
+	"integration/integration.api"
+	"integration/open/health.api"
+)
+
+type InternalStatus {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+	Ready   bool   `json:"ready"`
+	TraceId string `json:"traceId"`
+}
+
+@server (
+	group: gateway
+	tags:  "网关"
+)
+service gateway-api {
+	@doc (
+		schemes:   "http"
+		responses: "200-可用"
+		summary:   "检查网关进程"
+	)
+	@handler Live
+	get /health/live returns (InternalStatus)
+
+	@doc (
+		schemes:   "http"
+		responses: "200-可用<br>503-服务暂不可用"
+		summary:   "检查全部下游服务"
+	)
+	@handler Ready
+	get /health/ready returns (InternalStatus)
+}
+

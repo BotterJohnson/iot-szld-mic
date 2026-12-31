@@ -1,0 +1,13 @@
+@server (
+    group: identity
+    tags: "身份与权限"
+)
+service gateway-api {
+    @doc (
+        schemes: "http"
+        responses: "200-可用<br>503-服务暂不可用"
+        summary: "检查身份与权限服务"
+    )
+    @handler IdentityHealth
+    get /health/services/identity returns (InternalStatus)
+}

@@ -1,0 +1,13 @@
+@server (
+    group: integration
+    tags: "外部集成"
+)
+service gateway-api {
+    @doc (
+        schemes: "http"
+        responses: "200-可用<br>503-服务暂不可用"
+        summary: "检查外部集成服务"
+    )
+    @handler IntegrationHealth
+    get /health/services/integration returns (InternalStatus)
+}

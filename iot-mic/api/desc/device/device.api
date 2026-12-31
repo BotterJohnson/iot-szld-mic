@@ -1,0 +1,13 @@
+@server (
+    group: device
+    tags: "设备管理"
+)
+service gateway-api {
+    @doc (
+        schemes: "http"
+        responses: "200-可用<br>503-服务暂不可用"
+        summary: "检查设备管理服务"
+    )
+    @handler DeviceHealth
+    get /health/services/device returns (InternalStatus)
+}

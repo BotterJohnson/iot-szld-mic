@@ -1,0 +1,3 @@
+# 本地凭证和各组件运行数据不进入版本库。
+/docker/.env
+/docker/*/data/

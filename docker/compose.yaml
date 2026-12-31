@@ -1,0 +1,117 @@
+name: iot-szld-mic
+
+# 只在开发者手动启动时运行，避免 Docker Desktop 重启后自动占用资源。
+x-local: &local
+  restart: "no"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-check: &check
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 20s
+
+services:
+  postgres:
+    <<: *local
+    # 此镜像同时固定 PostgreSQL 19.0 和 pgvector 1.0.0。
+    image: pgvector/pgvector:1.0.0-pg19-trixie@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837
+    mem_limit: 1g
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?请填写 POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?请填写 POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请填写 POSTGRES_PASSWORD}
+      # 容器内回环 TCP 连接也要验密，避免健康检查误报密码正确。
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - ./postgres/data:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
+    healthcheck:
+      <<: *check
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_PASSWORD" psql -X -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+          -Atqc "SELECT extversion FROM pg_extension WHERE extname = 'vector'" | grep -Fxq 1.0.0
+
+  redis:
+    <<: *local
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    mem_limit: 256m
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?请填写 REDIS_PASSWORD}
+    # 在容器内展开密码，Compose 命令和版本库中均不写入明文。
+    command: ["/bin/sh", "-ec", 'exec docker-entrypoint.sh redis-server /etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"']
+    ports:
+      - "127.0.0.1:16379:6379"
+    volumes:
+      - ./redis/data:/data
+      - ./redis/redis.conf:/etc/redis/redis.conf:ro
+    healthcheck:
+      <<: *check
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -Fxq PONG']
+
+  nats:
+    <<: *local
+    image: nats:2.15.4-alpine@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
+    mem_limit: 256m
+    # NATS 会再次解析环境变量，保留引号可避免将纯数字密码识别成整数。
+    environment:
+      NATS_USER: '"${NATS_USER:?请填写 NATS_USER}"'
+      NATS_PASSWORD: '"${NATS_PASSWORD:?请填写 NATS_PASSWORD}"'
+    command: ["nats-server", "--config", "/etc/nats/nats.conf"]
+    ports:
+      - "127.0.0.1:14222:4222"
+    volumes:
+      - ./nats/data:/data
+      - ./nats/nats.conf:/etc/nats/nats.conf:ro
+    healthcheck:
+      <<: *check
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+
+  seaweedfs:
+    <<: *local
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    mem_limit: 512m
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?请填写 S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?请填写 S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:?请填写 S3_BUCKET}
+    command:
+      - mini
+      - -dir=/data
+      - -master.telemetry=false
+      - -s3.autoCreateBucket=false
+      - -admin.allowInsecureBind=false
+      - -webdav=false
+      - -vector=false
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+    ports:
+      - "127.0.0.1:18333:8333"
+    volumes:
+      - ./seaweedfs/data:/data
+      - ./seaweedfs/config/filer.toml:/etc/seaweedfs/filer.toml:ro
+    healthcheck:
+      <<: *check
+      start_period: 45s
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/readyz"]
+
+  prometheus:
+    <<: *local
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:19090:9090"
+    volumes:
+      - ./prometheus/data:/prometheus
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    healthcheck:
+      <<: *check
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]

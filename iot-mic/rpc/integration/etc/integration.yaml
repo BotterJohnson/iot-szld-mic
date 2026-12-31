@@ -1,0 +1,18 @@
+Name: integration
+Mode: dev
+ListenOn: 127.0.0.1:18105
+Log:
+  Mode: file
+  Encoding: json
+  Path: logs/integration
+  Rotation: size
+  MaxSize: 50
+  KeepDays: 7
+  MaxBackups: 5
+  Compress: true
+DevServer:
+  Enabled: true
+  Host: 127.0.0.1
+  Port: 19105
+  EnableMetrics: true
+  EnablePprof: false

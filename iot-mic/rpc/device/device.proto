@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package device;
+option go_package = "./pb";
+
+message CheckRequest {}
+message CheckResponse {
+  bool ready = 1;
+}
+
+service Device {
+  rpc Check(CheckRequest) returns (CheckResponse);
+}

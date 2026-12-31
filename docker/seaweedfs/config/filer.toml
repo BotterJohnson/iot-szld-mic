@@ -1,0 +1,4 @@
+# 单机文件元数据和对象内容一起保存在绑定目录中，重建容器时保留桶及对象索引。
+[leveldb2]
+enabled = true
+dir = "/data/filerldb2"

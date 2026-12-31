@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 30s
+
+storage:
+  tsdb:
+    retention:
+      time: 7d
+      size: 3GB
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+  # Docker Desktop 通过宿主机地址采集，Go 服务只监听本机回环地址。
+  - job_name: iot-mic
+    static_configs:
+      - targets: ["host.docker.internal:19100"]
+        labels: {service: "gateway"}
+      - targets: ["host.docker.internal:19101"]
+        labels: {service: "identity"}
+      - targets: ["host.docker.internal:19102"]
+        labels: {service: "device"}
+      - targets: ["host.docker.internal:19103"]
+        labels: {service: "rhythm"}
+      - targets: ["host.docker.internal:19104"]
+        labels: {service: "platform"}
+      - targets: ["host.docker.internal:19105"]
+        labels: {service: "integration"}

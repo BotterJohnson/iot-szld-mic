@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package integration;
+option go_package = "./pb";
+
+message CheckRequest {}
+message CheckResponse {
+  bool ready = 1;
+}
+
+service Integration {
+  rpc Check(CheckRequest) returns (CheckResponse);
+}
