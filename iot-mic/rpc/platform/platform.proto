@@ -177,6 +177,83 @@ message RhythmMediaContent {
   string mime = 2;
 }
 
+// PlatformLoginQuery 筛选登录审计。
+message PlatformLoginQuery {
+  int64 actor_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  string client = 4;
+  optional int64 user_id = 5;
+  string request_id = 6;
+  string result = 7;
+  optional int64 from_ms = 8;
+  optional int64 until_ms = 9;
+  bool include_source = 10;
+}
+// PlatformOperationQuery 筛选操作审计。
+message PlatformOperationQuery {
+  int64 actor_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  string client = 4;
+  optional int64 user_id = 5;
+  string request_id = 6;
+  string result = 7;
+  optional int64 from_ms = 8;
+  optional int64 until_ms = 9;
+  optional int64 device_id = 10;
+  string action = 11;
+}
+// PlatformLoginItem 仅展示已识别账号与获准的脱敏网段。
+message PlatformLoginItem {
+  int64 id = 1;
+  string client = 2;
+  string request_id = 3;
+  string result = 4;
+  int64 occurred_at_ms = 5;
+  optional int64 expires_at_ms = 6;
+  optional int64 user_id = 7;
+  string source_network = 8;
+}
+// PlatformOperationItem 展示操作对象和重建的安全摘要。
+message PlatformOperationItem {
+  int64 id = 1;
+  string client = 2;
+  string request_id = 3;
+  string result = 4;
+  int64 occurred_at_ms = 5;
+  optional int64 expires_at_ms = 6;
+  int64 user_id = 7;
+  string action = 8;
+  string resource_type = 9;
+  optional int64 resource_id = 10;
+  optional int64 device_id = 11;
+  string summary = 12;
+}
+// PlatformLoginList 登录审计分页。
+message PlatformLoginList {
+  int64 total = 1;
+  repeated PlatformLoginItem items = 2;
+}
+// PlatformOperationList 操作审计分页。
+message PlatformOperationList {
+  int64 total = 1;
+  repeated PlatformOperationItem items = 2;
+}
+// PlatformServiceItem 服务最近采集状态。
+message PlatformServiceItem {
+  string service = 1;
+  string state = 2;
+  optional int64 sampled_at_ms = 3;
+}
+// PlatformServiceList 固定六个监控目标的状态。
+message PlatformServiceList {
+  int64 queried_at_ms = 1;
+  repeated PlatformServiceItem items = 2;
+}
+// PlatformStatusQuery 由网关提供操作主体，不接受外部查询表达式。
+message PlatformStatusQuery { int64 actor_id = 1; }
+
 // SettingPage 按关键字与启用状态分页查询。
 message SettingPage {
   int64 actor_id = 1;
@@ -545,6 +622,13 @@ service Platform {
   rpc RecordOperation(RecordOperationRequest) returns (AuditReply);
   // ListMiniOperations 查询授权设备上的小程序用户操作。
   rpc ListMiniOperations(ListMiniOperationsRequest) returns (ListMiniOperationsReply);
+
+  // ListPlatformLogins 检索登录审计。
+  rpc ListPlatformLogins(PlatformLoginQuery) returns (PlatformLoginList);
+  // ListPlatformOperations 检索操作审计。
+  rpc ListPlatformOperations(PlatformOperationQuery) returns (PlatformOperationList);
+  // GetPlatformServices 查看服务采集状态。
+  rpc GetPlatformServices(PlatformStatusQuery) returns (PlatformServiceList);
 
   // ListDictTypes 分页检索字典类型。
   rpc ListDictTypes(SettingPage) returns (SettingDictTypeList);

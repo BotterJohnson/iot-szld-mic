@@ -1,0 +1,136 @@
+// PlatformLoginQuery 筛选登录审计。
+type PlatformLoginQuery {
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    Client string `form:"client,optional"`
+    UserId string `form:"userId,optional"`
+    RequestId string `form:"requestId,optional"`
+    Result string `form:"result,optional"`
+    FromMs *int64 `form:"fromMs,optional"`
+    UntilMs *int64 `form:"untilMs,optional"`
+}
+
+// PlatformOperationQuery 筛选操作审计。
+type PlatformOperationQuery {
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    Client string `form:"client,optional"`
+    UserId string `form:"userId,optional"`
+    RequestId string `form:"requestId,optional"`
+    Result string `form:"result,optional"`
+    FromMs *int64 `form:"fromMs,optional"`
+    UntilMs *int64 `form:"untilMs,optional"`
+    DeviceId string `form:"deviceId,optional"`
+    Action string `form:"action,optional"`
+}
+
+// PlatformLoginItem 仅展示已识别账号与获准的脱敏网段。
+type PlatformLoginItem {
+    Id string `json:"id"`
+    Client string `json:"client"`
+    RequestId string `json:"requestId"`
+    Result string `json:"result"`
+    OccurredAtMs int64 `json:"occurredAtMs"`
+    ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
+    UserId string `json:"userId,omitempty"`
+    SourceNetwork string `json:"sourceNetwork,omitempty"`
+}
+
+// PlatformOperationItem 展示操作对象和重建的安全摘要。
+type PlatformOperationItem {
+    Id string `json:"id"`
+    Client string `json:"client"`
+    RequestId string `json:"requestId"`
+    Result string `json:"result"`
+    OccurredAtMs int64 `json:"occurredAtMs"`
+    ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
+    UserId string `json:"userId"`
+    Action string `json:"action"`
+    ResourceType string `json:"resourceType"`
+    ResourceId string `json:"resourceId,omitempty"`
+    DeviceId string `json:"deviceId,omitempty"`
+    Summary string `json:"summary"`
+}
+
+// PlatformLoginList 登录审计分页。
+type PlatformLoginList {
+    Total int64 `json:"total"`
+    Items []PlatformLoginItem `json:"items"`
+}
+
+// PlatformOperationList 操作审计分页。
+type PlatformOperationList {
+    Total int64 `json:"total"`
+    Items []PlatformOperationItem `json:"items"`
+}
+
+// PlatformServiceItem 服务最近采集状态。
+type PlatformServiceItem {
+    Service string `json:"service"`
+    State string `json:"state"`
+    SampledAtMs *int64 `json:"sampledAtMs,omitempty"`
+}
+
+// PlatformServiceList 固定六个监控目标的状态。
+type PlatformServiceList {
+    QueriedAtMs int64 `json:"queriedAtMs"`
+    Items []PlatformServiceItem `json:"items"`
+}
+
+// PlatformLoginListResponse 封装登录审计分页结果。
+type PlatformLoginListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PlatformLoginList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PlatformOperationListResponse 封装操作审计分页结果。
+type PlatformOperationListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PlatformOperationList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// PlatformServiceListResponse 封装固定六个监控目标的状态结果。
+type PlatformServiceListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data PlatformServiceList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: platformobserve
+    authType: Bearer
+    tags: "系统审计与服务监控"
+)
+service gateway-api {
+    @doc (
+        summary: "检索登录审计"
+        description: "需要 platform_login.read。时间段左闭右开，来源网段另行授权。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPlatformLogins
+    get /api/v1/platform/audit/logins (PlatformLoginQuery) returns (PlatformLoginListResponse)
+
+    @doc (
+        summary: "检索操作审计"
+        description: "需要 platform_operation.read。支持入口、用户、请求号、设备、动作和时间筛选。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPlatformOperations
+    get /api/v1/platform/audit/operations (PlatformOperationQuery) returns (PlatformOperationListResponse)
+
+    @doc (
+        summary: "查看服务采集状态"
+        description: "需要 platform_monitor.read。查询 Prometheus，数据过期或缺失时展示未知。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetPlatformServices
+    get /api/v1/platform/services returns (PlatformServiceListResponse)
+}

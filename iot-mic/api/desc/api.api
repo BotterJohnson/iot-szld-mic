@@ -34,6 +34,7 @@ import (
 	"rhythm/execute.api"
 	"rhythm/media.api"
 	"platform/platform.api"
+	"platform/observe.api"
 	"platform/settings.api"
 	"platform/files.api"
 	"integration/integration.api"
