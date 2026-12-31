@@ -17,6 +17,7 @@ func TestNodeAssignments(t *testing.T) {
 		{3, Identity},
 		{4, InitAccess},
 		{5, Device},
+		{6, Rhythm},
 	} {
 		var previous int64
 		for range 5000 {

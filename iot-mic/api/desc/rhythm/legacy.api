@@ -1,0 +1,295 @@
+// LegacyPage 分页查询独立设备模式或处方分类。
+type LegacyPage {
+    Keyword string `form:"keyword,optional"`
+    Enabled *bool `form:"enabled,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+}
+
+// LegacySaved 返回单条新增或更新记录的主键。
+type LegacySaved {
+    Id string `json:"id"`
+}
+
+// LegacyRxPage 分页查询处方，支持指定所属分类。
+type LegacyRxPage {
+    Keyword string `form:"keyword,optional"`
+    Enabled *bool `form:"enabled,optional"`
+    Page int32 `form:"page,default=1"`
+    PageSize int32 `form:"pageSize,default=20"`
+    GroupId string `form:"groupId,optional"`
+}
+
+// LegacyNewMode 新增独立设备模式，编码创建后保持稳定。
+type LegacyNewMode {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled *bool `json:"enabled"`
+    SortOrder *int32 `json:"sortOrder"`
+    ProtocolValue *int32 `json:"protocolValue"` // 设备协议模式值，不是档位主键
+    Rate *int32 `json:"rate"` // 频率原值，不换算分段频率
+    DurationMinutes *int32 `json:"durationMinutes"` // 持续分钟数，必须大于零
+}
+
+// LegacyEditMode 完整修改独立设备模式，保留历史主键和编码。
+type LegacyEditMode {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled *bool `json:"enabled"`
+    SortOrder *int32 `json:"sortOrder"`
+    ProtocolValue *int32 `json:"protocolValue"` // 设备协议模式值，不是档位主键
+    Rate *int32 `json:"rate"` // 频率原值，不换算分段频率
+    DurationMinutes *int32 `json:"durationMinutes"` // 持续分钟数，必须大于零
+}
+
+// LegacyMode 返回独立设备模式的配置和显示顺序。
+type LegacyMode {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled bool `json:"enabled"`
+    SortOrder int32 `json:"sortOrder"`
+    ProtocolValue int32 `json:"protocolValue"` // 设备协议模式值，不是档位主键
+    Rate int32 `json:"rate"` // 频率原值，不换算分段频率
+    DurationMinutes int32 `json:"durationMinutes"` // 持续分钟数，必须大于零
+}
+
+// LegacyModeList 返回符合条件的独立设备模式总数和当前页。
+type LegacyModeList {
+    Total int64 `json:"total"`
+    Items []LegacyMode `json:"items"`
+}
+
+// LegacyNewGroup 新增一级处方分类，编码创建后保持稳定。
+type LegacyNewGroup {
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled *bool `json:"enabled"`
+    SortOrder *int32 `json:"sortOrder"`
+    Rate *int32 `json:"rate,omitempty"` // 频率原值，不换算分段频率
+}
+
+// LegacyEditGroup 完整修改一级处方分类，保留历史主键和编码。
+type LegacyEditGroup {
+    Id string `path:"id" json:"-"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled *bool `json:"enabled"`
+    SortOrder *int32 `json:"sortOrder"`
+    Rate *int32 `json:"rate,omitempty"` // 频率原值，不换算分段频率
+}
+
+// LegacyGroup 返回一级处方分类的配置和显示顺序。
+type LegacyGroup {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled bool `json:"enabled"`
+    SortOrder int32 `json:"sortOrder"`
+    Rate *int32 `json:"rate,omitempty"` // 频率原值，不换算分段频率
+}
+
+// LegacyGroupList 返回符合条件的一级处方分类总数和当前页。
+type LegacyGroupList {
+    Total int64 `json:"total"`
+    Items []LegacyGroup `json:"items"`
+}
+
+// LegacyNewRx 新增二级处方，编码创建后保持稳定。
+type LegacyNewRx {
+    Code string `json:"code"`
+    GroupId string `json:"groupId"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled *bool `json:"enabled"`
+    SortOrder *int32 `json:"sortOrder"`
+    ProtocolValue *int32 `json:"protocolValue"` // 设备协议模式值，不是档位主键
+    Rate *int32 `json:"rate"` // 频率原值，不换算分段频率
+    DurationMinutes *int32 `json:"durationMinutes"` // 持续分钟数，必须大于零
+}
+
+// LegacyEditRx 完整修改二级处方，保留历史主键和编码。
+type LegacyEditRx {
+    Id string `path:"id" json:"-"`
+    GroupId string `json:"groupId"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled *bool `json:"enabled"`
+    SortOrder *int32 `json:"sortOrder"`
+    ProtocolValue *int32 `json:"protocolValue"` // 设备协议模式值，不是档位主键
+    Rate *int32 `json:"rate"` // 频率原值，不换算分段频率
+    DurationMinutes *int32 `json:"durationMinutes"` // 持续分钟数，必须大于零
+}
+
+// LegacyRx 返回二级处方的配置和显示顺序。
+type LegacyRx {
+    Id string `json:"id"`
+    Code string `json:"code"`
+    GroupId string `json:"groupId"`
+    Name string `json:"name"`
+    NameEn string `json:"nameEn,omitempty"`
+    Icon string `json:"icon,omitempty"` // 图标文件主键
+    Animation string `json:"animation,omitempty"` // 动画文件主键
+    Color string `json:"color,omitempty"`
+    Enabled bool `json:"enabled"`
+    SortOrder int32 `json:"sortOrder"`
+    ProtocolValue int32 `json:"protocolValue"` // 设备协议模式值，不是档位主键
+    Rate int32 `json:"rate"` // 频率原值，不换算分段频率
+    DurationMinutes int32 `json:"durationMinutes"` // 持续分钟数，必须大于零
+    GroupEnabled bool `json:"groupEnabled"` // 所属处方分类的启用状态
+}
+
+// LegacyRxList 返回符合条件的二级处方总数和当前页。
+type LegacyRxList {
+    Total int64 `json:"total"`
+    Items []LegacyRx `json:"items"`
+}
+
+// LegacyModeListResponse 封装符合条件的独立设备模式总数和当前页。
+type LegacyModeListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LegacyModeList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LegacySavedResponse 封装单条新增或更新记录的主键。
+type LegacySavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LegacySaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LegacyGroupListResponse 封装符合条件的一级处方分类总数和当前页。
+type LegacyGroupListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LegacyGroupList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// LegacyRxListResponse 封装符合条件的二级处方总数和当前页。
+type LegacyRxListResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data LegacyRxList `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: rhythmlegacy
+    authType: Bearer
+    tags: "律动独立模式与分级处方"
+)
+service gateway-api {
+    @doc (
+        summary: "分页查询独立设备模式"
+        description: "需要 rhythm_legacy.read。按编码或名称检索，同级按排序值及主键升序。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListLegacyModes
+    get /api/v1/rhythm/device-modes (LegacyPage) returns (LegacyModeListResponse)
+
+    @doc (
+        summary: "新增独立设备模式"
+        description: "需要 rhythm_legacy.write。排序值与启用状态必须显式传入。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateLegacyMode
+    post /api/v1/rhythm/device-modes (LegacyNewMode) returns (LegacySavedResponse)
+
+    @doc (
+        summary: "修改独立设备模式"
+        description: "需要 rhythm_legacy.write。排序值与启用状态必须显式传入。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateLegacyMode
+    put /api/v1/rhythm/device-modes/:id (LegacyEditMode) returns (LegacySavedResponse)
+
+    @doc (
+        summary: "分页查询一级处方分类"
+        description: "需要 rhythm_legacy.read。按编码或名称检索，同级按排序值及主键升序。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListPrescriptionGroups
+    get /api/v1/rhythm/prescription-groups (LegacyPage) returns (LegacyGroupListResponse)
+
+    @doc (
+        summary: "新增一级处方分类"
+        description: "需要 rhythm_legacy.write。排序值与启用状态必须显式传入。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreatePrescriptionGroup
+    post /api/v1/rhythm/prescription-groups (LegacyNewGroup) returns (LegacySavedResponse)
+
+    @doc (
+        summary: "修改一级处方分类"
+        description: "需要 rhythm_legacy.write。排序值与启用状态必须显式传入。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdatePrescriptionGroup
+    put /api/v1/rhythm/prescription-groups/:id (LegacyEditGroup) returns (LegacySavedResponse)
+
+    @doc (
+        summary: "分页查询二级处方"
+        description: "需要 rhythm_legacy.read。按编码或名称检索，同级按排序值及主键升序。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler ListLegacyPrescriptions
+    get /api/v1/rhythm/prescriptions (LegacyRxPage) returns (LegacyRxListResponse)
+
+    @doc (
+        summary: "新增二级处方"
+        description: "需要 rhythm_legacy.write。排序值与启用状态必须显式传入。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler CreateLegacyPrescription
+    post /api/v1/rhythm/prescriptions (LegacyNewRx) returns (LegacySavedResponse)
+
+    @doc (
+        summary: "修改二级处方"
+        description: "需要 rhythm_legacy.write。排序值与启用状态必须显式传入。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UpdateLegacyPrescription
+    put /api/v1/rhythm/prescriptions/:id (LegacyEditRx) returns (LegacySavedResponse)
+}

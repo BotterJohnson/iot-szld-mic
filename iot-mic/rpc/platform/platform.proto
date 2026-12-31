@@ -155,8 +155,36 @@ message OtaFileContent {
   string sha256 = 2;
 }
 
+// RhythmMediaQuery 仅允许按文件主键校验律动媒体。
+message RhythmMediaQuery { repeated int64 file_ids = 1; }
+
+// RhythmMediaState 所有文件均属于已核验的可用媒体时才返回有效。
+message RhythmMediaState { bool valid = 1; }
+
+// RhythmMediaUpload 提供律动图标、背景或动画的原始字节和操作者。
+message RhythmMediaUpload {
+  int64 actor_id = 1;
+  string name = 2;
+  bytes content = 3;
+}
+
+// RhythmMediaTarget 仅在律动媒体分类下按文件主键读取。
+message RhythmMediaTarget { optional int64 file_id = 1; }
+
+// RhythmMediaContent 返回经过完整性验证的律动媒体。
+message RhythmMediaContent {
+  bytes content = 1;
+  string mime = 2;
+}
+
 // Platform 处理审计、登录记录及私有文件存储。
 service Platform {
+  // StoreRhythmMedia 登记并回读核验私有律动媒体。
+  rpc StoreRhythmMedia(RhythmMediaUpload) returns (StoredDeviceFile);
+  // ReadRhythmMedia 仅查询已核验的律动媒体。
+  rpc ReadRhythmMedia(RhythmMediaTarget) returns (RhythmMediaContent);
+  // ValidateRhythmMedia 批量核对律动分类、文件状态与校验结果。
+  rpc ValidateRhythmMedia(RhythmMediaQuery) returns (RhythmMediaState);
   // ReadOtaFile 已领取设备和目标必须同时匹配，由内网设备通信网关取件。
   rpc ReadOtaFile(OtaFileRequest) returns (OtaFileContent);
   // StoreDeviceFile 校验并登记设备业务私有文件。

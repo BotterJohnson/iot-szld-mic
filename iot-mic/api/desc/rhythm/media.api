@@ -1,0 +1,65 @@
+// RhythmMediaUpload 提交文件名称和标准 Base64。
+type RhythmMediaUpload {
+    Name string `json:"name"`
+    ContentBase64 string `json:"contentBase64"`
+}
+
+// RhythmMediaTarget 按主键查询已验证文件。
+type RhythmMediaTarget {
+    Id string `path:"id" json:"-"`
+}
+
+// RhythmMediaSaved 显示可供目录引用的文件主键和核验结果。
+type RhythmMediaSaved {
+    Id string `json:"id"`
+    Mime string `json:"mime"`
+    Size int64 `json:"size"`
+    Sha256 string `json:"sha256"`
+}
+
+// RhythmMediaContent 按权限返回文件原文和类型。
+type RhythmMediaContent {
+    Mime string `json:"mime"`
+    ContentBase64 string `json:"contentBase64"`
+}
+
+// RhythmMediaSavedResponse 封装媒体上传结果。
+type RhythmMediaSavedResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmMediaSaved `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+// RhythmMediaContentResponse 封装媒体原文。
+type RhythmMediaContentResponse {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data RhythmMediaContent `json:"data"`
+    TraceId string `json:"traceId"`
+}
+
+@server (
+    group: rhythmmedia
+    tags: "律动媒体"
+    maxBytes: 4194304
+)
+service gateway-api {
+    @doc (
+        summary: "上传律动媒体"
+        description: "需要 rhythm_media.write。使用标准 Base64，原始 PNG、JPEG 或 GIF 不超过 2 MiB。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler UploadRhythmMedia
+    post /api/v1/rhythm/media (RhythmMediaUpload) returns (RhythmMediaSavedResponse)
+
+    @doc (
+        summary: "读取律动媒体"
+        description: "需要 rhythm_media.read。按文件主键读取已核验原文。"
+        schemes: "http"
+        responses: "200-成功<br>400-请求参数错误<br>401-未登录或凭证无效<br>403-权限不足<br>404-资源不存在<br>409-业务冲突<br>500-内部错误<br>503-服务暂不可用<br>504-下游超时"
+    )
+    @handler GetRhythmMedia
+    get /api/v1/rhythm/media/:id (RhythmMediaTarget) returns (RhythmMediaContentResponse)
+}

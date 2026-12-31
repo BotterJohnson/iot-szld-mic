@@ -66,6 +66,17 @@ func (s *deviceProbeClient) Check(ctx context.Context, req *device.CheckRequest,
 	return s.checkClient.Check(ctx, req, opts...)
 }
 
+// rhythmProbeClient 隔离新增的律动业务动作，探活测试仍只依赖 Check。
+type rhythmProbeClient struct {
+	rhythm.Rhythm
+	checkClient checkClient[rhythm.CheckRequest, rhythm.CheckResponse]
+}
+
+// Check 将律动探活交给原有可控探针。
+func (s *rhythmProbeClient) Check(ctx context.Context, req *rhythm.CheckRequest, opts ...grpc.CallOption) (*rhythm.CheckResponse, error) {
+	return s.checkClient.Check(ctx, req, opts...)
+}
+
 var services = [...]string{"identity", "device", "rhythm", "platform", "integration"}
 
 // probes 按固定顺序对应五个 RPC 服务。
@@ -88,7 +99,7 @@ func testGatewayWithDocs(t *testing.T, p *probes, internal, open bool) *rest.Ser
 			Config:      c,
 			Identity:    &identityStub{checkClient: checkClient[identity.CheckRequest, identity.CheckResponse]{&p[0], &identity.CheckResponse{Ready: true}}},
 			Device:      &deviceProbeClient{checkClient: checkClient[device.CheckRequest, device.CheckResponse]{&p[1], &device.CheckResponse{Ready: true}}},
-			Rhythm:      checkClient[rhythm.CheckRequest, rhythm.CheckResponse]{&p[2], &rhythm.CheckResponse{Ready: true}},
+			Rhythm:      &rhythmProbeClient{checkClient: checkClient[rhythm.CheckRequest, rhythm.CheckResponse]{&p[2], &rhythm.CheckResponse{Ready: true}}},
 			Platform:    &platformStub{checkClient: checkClient[platform.CheckRequest, platform.CheckResponse]{&p[3], &platform.CheckResponse{Ready: true}}},
 			Integration: checkClient[integration.CheckRequest, integration.CheckResponse]{&p[4], &integration.CheckResponse{Ready: true}},
 		}

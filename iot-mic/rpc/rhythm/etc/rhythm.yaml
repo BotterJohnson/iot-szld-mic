@@ -1,6 +1,26 @@
 Name: rhythm
 Mode: dev
 ListenOn: 127.0.0.1:18103
+Device:
+  Endpoints: [127.0.0.1:18102]
+  NonBlock: true
+  Timeout: 1000
+Platform:
+  Endpoints: [127.0.0.1:18104]
+  NonBlock: true
+  Timeout: 800
+Middlewares:
+  StatConf:
+    IgnoreContentMethods:
+      - /rhythm.Rhythm/ListLegacyModes
+      - /rhythm.Rhythm/CreateLegacyMode
+      - /rhythm.Rhythm/UpdateLegacyMode
+      - /rhythm.Rhythm/ListPrescriptionGroups
+      - /rhythm.Rhythm/CreatePrescriptionGroup
+      - /rhythm.Rhythm/UpdatePrescriptionGroup
+      - /rhythm.Rhythm/ListLegacyPrescriptions
+      - /rhythm.Rhythm/CreateLegacyPrescription
+      - /rhythm.Rhythm/UpdateLegacyPrescription
 Log:
   Mode: file
   Encoding: json

@@ -3,11 +3,220 @@ syntax = "proto3";
 package rhythm;
 option go_package = "./pb";
 
+// CheckRequest 发起律动服务探活。
 message CheckRequest {}
+
+// CheckResponse 返回律动服务就绪状态。
 message CheckResponse {
   bool ready = 1;
 }
 
+// LegacyPage 分页查询独立设备模式或处方分类。
+message LegacyPage {
+  int64 actor_id = 1;
+  string keyword = 2;
+  optional bool enabled = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+// LegacySaved 返回单条新增或更新记录的主键。
+message LegacySaved {
+  int64 id = 1;
+  repeated string changed_fields = 2;
+}
+
+// LegacyRxPage 分页查询处方，支持指定所属分类。
+message LegacyRxPage {
+  int64 actor_id = 1;
+  string keyword = 2;
+  optional bool enabled = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+  optional int64 group_id = 6;
+}
+
+// LegacyNewMode 新增独立设备模式，编码创建后保持稳定。
+message LegacyNewMode {
+  int64 actor_id = 1;
+  string code = 2;
+  string name = 3;
+  string name_en = 4;
+  string icon = 5;
+  string animation = 6;
+  string color = 7;
+  optional bool enabled = 8;
+  optional int32 sort_order = 9;
+  optional int32 protocol_value = 10;
+  optional int32 rate = 11;
+  optional int32 duration_minutes = 12;
+}
+
+// LegacyEditMode 完整修改独立设备模式，保留历史主键和编码。
+message LegacyEditMode {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string name = 3;
+  string name_en = 4;
+  string icon = 5;
+  string animation = 6;
+  string color = 7;
+  optional bool enabled = 8;
+  optional int32 sort_order = 9;
+  optional int32 protocol_value = 10;
+  optional int32 rate = 11;
+  optional int32 duration_minutes = 12;
+}
+
+// LegacyMode 返回独立设备模式的配置和显示顺序。
+message LegacyMode {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string name_en = 4;
+  string icon = 5;
+  string animation = 6;
+  string color = 7;
+  bool enabled = 8;
+  int32 sort_order = 9;
+  int32 protocol_value = 10;
+  int32 rate = 11;
+  int32 duration_minutes = 12;
+}
+
+// LegacyModeList 返回符合条件的独立设备模式总数和当前页。
+message LegacyModeList {
+  int64 total = 1;
+  repeated LegacyMode items = 2;
+}
+
+// LegacyNewGroup 新增一级处方分类，编码创建后保持稳定。
+message LegacyNewGroup {
+  int64 actor_id = 1;
+  string code = 2;
+  string name = 3;
+  string name_en = 4;
+  string icon = 5;
+  string animation = 6;
+  string color = 7;
+  optional bool enabled = 8;
+  optional int32 sort_order = 9;
+  optional int32 rate = 10;
+}
+
+// LegacyEditGroup 完整修改一级处方分类，保留历史主键和编码。
+message LegacyEditGroup {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  string name = 3;
+  string name_en = 4;
+  string icon = 5;
+  string animation = 6;
+  string color = 7;
+  optional bool enabled = 8;
+  optional int32 sort_order = 9;
+  optional int32 rate = 10;
+}
+
+// LegacyGroup 返回一级处方分类的配置和显示顺序。
+message LegacyGroup {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string name_en = 4;
+  string icon = 5;
+  string animation = 6;
+  string color = 7;
+  bool enabled = 8;
+  int32 sort_order = 9;
+  optional int32 rate = 10;
+}
+
+// LegacyGroupList 返回符合条件的一级处方分类总数和当前页。
+message LegacyGroupList {
+  int64 total = 1;
+  repeated LegacyGroup items = 2;
+}
+
+// LegacyNewRx 新增二级处方，编码创建后保持稳定。
+message LegacyNewRx {
+  int64 actor_id = 1;
+  string code = 2;
+  optional int64 group_id = 3;
+  string name = 4;
+  string name_en = 5;
+  string icon = 6;
+  string animation = 7;
+  string color = 8;
+  optional bool enabled = 9;
+  optional int32 sort_order = 10;
+  optional int32 protocol_value = 11;
+  optional int32 rate = 12;
+  optional int32 duration_minutes = 13;
+}
+
+// LegacyEditRx 完整修改二级处方，保留历史主键和编码。
+message LegacyEditRx {
+  int64 actor_id = 1;
+  optional int64 id = 2;
+  optional int64 group_id = 3;
+  string name = 4;
+  string name_en = 5;
+  string icon = 6;
+  string animation = 7;
+  string color = 8;
+  optional bool enabled = 9;
+  optional int32 sort_order = 10;
+  optional int32 protocol_value = 11;
+  optional int32 rate = 12;
+  optional int32 duration_minutes = 13;
+}
+
+// LegacyRx 返回二级处方的配置和显示顺序。
+message LegacyRx {
+  int64 id = 1;
+  string code = 2;
+  int64 group_id = 3;
+  string name = 4;
+  string name_en = 5;
+  string icon = 6;
+  string animation = 7;
+  string color = 8;
+  bool enabled = 9;
+  int32 sort_order = 10;
+  int32 protocol_value = 11;
+  int32 rate = 12;
+  int32 duration_minutes = 13;
+  bool group_enabled = 14;
+}
+
+// LegacyRxList 返回符合条件的二级处方总数和当前页。
+message LegacyRxList {
+  int64 total = 1;
+  repeated LegacyRx items = 2;
+}
+
+// Rhythm 维护律动版本、设备模式和处方。
 service Rhythm {
+  // Check 保持原有服务就绪探测。
   rpc Check(CheckRequest) returns (CheckResponse);
+
+  // ListLegacyModes 分页查询独立设备模式。
+  rpc ListLegacyModes(LegacyPage) returns (LegacyModeList);
+  // CreateLegacyMode 新增独立设备模式。
+  rpc CreateLegacyMode(LegacyNewMode) returns (LegacySaved);
+  // UpdateLegacyMode 修改独立设备模式。
+  rpc UpdateLegacyMode(LegacyEditMode) returns (LegacySaved);
+  // ListPrescriptionGroups 分页查询一级处方分类。
+  rpc ListPrescriptionGroups(LegacyPage) returns (LegacyGroupList);
+  // CreatePrescriptionGroup 新增一级处方分类。
+  rpc CreatePrescriptionGroup(LegacyNewGroup) returns (LegacySaved);
+  // UpdatePrescriptionGroup 修改一级处方分类。
+  rpc UpdatePrescriptionGroup(LegacyEditGroup) returns (LegacySaved);
+  // ListLegacyPrescriptions 分页查询二级处方。
+  rpc ListLegacyPrescriptions(LegacyRxPage) returns (LegacyRxList);
+  // CreateLegacyPrescription 新增二级处方。
+  rpc CreateLegacyPrescription(LegacyNewRx) returns (LegacySaved);
+  // UpdateLegacyPrescription 修改二级处方。
+  rpc UpdateLegacyPrescription(LegacyEditRx) returns (LegacySaved);
 }

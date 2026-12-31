@@ -80,6 +80,9 @@ services:
   rhythm:
     <<: *backend
     command: ["rhythm"]
+    environment:
+      <<: *database
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     ports:
       - "127.0.0.1:18103:18103"
       - "127.0.0.1:19103:19103"

@@ -1090,8 +1090,19 @@ message OtaProgress {
   string reason = 5;
 }
 
+// RhythmReferences 汇总律动目录引用的型号及能力编码。
+message RhythmReferences {
+  repeated int64 model_ids = 1;
+  repeated string capabilities = 2;
+}
+
+// RhythmReferenceState 只有全部引用均可用时才通过。
+message RhythmReferenceState { bool valid = 1; }
+
 // Device 提供设备状态、授权查询和产品目录管理。
 service Device {
+  // ValidateRhythmReferences 受理律动服务的型号和能力有效性校验。
+  rpc ValidateRhythmReferences(RhythmReferences) returns (RhythmReferenceState);
   // Check 检查设备服务是否就绪。
   rpc Check(CheckRequest) returns (CheckResponse);
   // SearchGrantDevices 在可信角色范围内查找可选设备并隐藏受限字段。

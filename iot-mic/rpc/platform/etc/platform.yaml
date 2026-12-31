@@ -4,6 +4,9 @@ ListenOn: 127.0.0.1:18104
 Middlewares:
   StatConf:
     IgnoreContentMethods:
+      - /platform.Platform/ValidateRhythmMedia
+      - /platform.Platform/StoreRhythmMedia
+      - /platform.Platform/ReadRhythmMedia
       - /platform.Platform/RecordLogin
       - /platform.Platform/RecordLogout
       - /platform.Platform/RecentLogins

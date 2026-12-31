@@ -28,6 +28,8 @@ import (
 	"device/location.api"
 	"device/ota.api"
 	"rhythm/rhythm.api"
+	"rhythm/legacy.api"
+	"rhythm/media.api"
 	"platform/platform.api"
 	"integration/integration.api"
 	"integration/open/health.api"
@@ -61,4 +63,3 @@ service gateway-api {
 	@handler Ready
 	get /health/ready returns (InternalStatus)
 }
-

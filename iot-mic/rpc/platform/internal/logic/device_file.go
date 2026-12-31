@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"fmt"
 	"image"
 	_ "image/jpeg"
@@ -65,6 +66,12 @@ func uploadDeviceFile(ctx context.Context, s *svc.ServiceContext, in *pb.StoreDe
 	if in.Purpose == "firmware" {
 		title = "设备升级固件"
 	}
+	return persistPrivateFile(ctx, s, in, mime, category, title)
+}
+
+// persistPrivateFile 复用平台待核验流程，调用方根据业务入口固定分类和私有目录。
+func persistPrivateFile(ctx context.Context, s *svc.ServiceContext, in *pb.StoreDeviceFileRequest, mime, category, title string) (*pb.StoredDeviceFile, error) {
+	var err error
 	if _, err = s.DB.ExecContext(ctx, `INSERT INTO platform.sys_file_category(id,code,name,created_by) VALUES($1,$2,$3,$4) ON CONFLICT(code) DO NOTHING`, idgen.Platform(), category, title, in.ActorId); err != nil {
 		return nil, fileUnavailable
 	}
@@ -133,6 +140,11 @@ func readDeviceFile(ctx context.Context, s *svc.ServiceContext, id int64, job *p
 		return nil, "", "", fileUnavailable
 	}
 	defer rows.Close()
+	return deliverPrivateFile(ctx, s, rows)
+}
+
+// deliverPrivateFile 仅在来源查询已确认分类和访问条件后复核存储原文。
+func deliverPrivateFile(ctx context.Context, s *svc.ServiceContext, rows *sql.Rows) ([]byte, string, string, error) {
 	var key, mime, sum string
 	var size int64
 	if !rows.Next() {
@@ -141,7 +153,7 @@ func readDeviceFile(ctx context.Context, s *svc.ServiceContext, id int64, job *p
 		}
 		return nil, "", "", status.Error(codes.NotFound, "文件不存在")
 	}
-	if err = rows.Scan(&key, &size, &sum, &mime); err != nil {
+	if err := rows.Scan(&key, &size, &sum, &mime); err != nil {
 		return nil, "", "", fileUnavailable
 	}
 	rows.Close()

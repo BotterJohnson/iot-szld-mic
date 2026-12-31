@@ -27,6 +27,7 @@ func main() {
 	conf.MustLoad(*configFile, &c)
 	localdev.ConfigureRPC(&c.RpcServerConf)
 	ctx := svc.NewServiceContext(c)
+	defer ctx.Close()
 
 	// 注册 rhythm 契约，反射仅用于开发与测试。
 	s := errtrace.MustNewServer(c.RpcServerConf, &pb.Rhythm_ServiceDesc, func(grpcServer *grpc.Server) {

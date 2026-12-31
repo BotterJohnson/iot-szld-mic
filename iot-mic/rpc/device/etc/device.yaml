@@ -8,6 +8,7 @@ Identity:
 Middlewares:
   StatConf:
     IgnoreContentMethods:
+      - /device.Device/ValidateRhythmReferences
       - /device.Device/SearchGrantDevices
       - /device.Device/ValidateGrantTargets
       - /device.Device/ListDevices
