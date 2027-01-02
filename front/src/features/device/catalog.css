@@ -73,3 +73,26 @@
     flex-basis: 100%;
   }
 }
+.fleet-branch {
+  position: relative;
+  padding: 8px 0 8px 14px;
+  border-left: 1px solid var(--line);
+  font-size: 14px;
+}
+.fleet-branch .fleet-branch {
+  margin: 8px 0 0 7px;
+}
+.fleet-branch summary,
+.fleet-branch > div {
+  cursor: pointer;
+  min-height: 29px;
+  padding: 4px 42px 4px 0;
+}
+.fleet-branch > .id-button {
+  position: absolute;
+  right: 0;
+  top: 5px;
+}
+.fleet-branch summary:hover {
+  color: var(--active);
+}

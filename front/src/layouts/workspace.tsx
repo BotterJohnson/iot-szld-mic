@@ -16,10 +16,11 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
-import { type Profile, session } from "@/api/session";
+import { accessKey, type Profile, session } from "@/api/session";
 import { Brand } from "@/components/common/brand";
 import { preference, ThemeMenu } from "@/components/common/theme";
 import { WorkspacePane } from "@/components/common/workspace-layer";
@@ -29,6 +30,7 @@ import { SelfAvatar } from "@/features/account/avatar";
 import { Navigation, useNavSections } from "./nav-sections";
 import { TabBar } from "./tab-bar";
 import { TabGuardScope, type TabGuardState } from "./tab-guard";
+import { navGroup } from "./tab-storage";
 import { useWorkspaceTabs } from "./workspace-tabs";
 
 // 桌面侧栏和移动抽屉共享同一份已获准的入口。
@@ -36,6 +38,7 @@ type Links = ReturnType<typeof accountAccess>["links"];
 
 // 每个已访问的入口保留独立实例，仅刷新和关闭才主动销毁。
 interface PageProps {
+  access?: string;
   route: AccountRoute;
   title: string;
   active: boolean;
@@ -50,6 +53,7 @@ const PageBody = memo(function PageBody({ Page }: { Page: ComponentType }) {
 
 // 切换时仅更新前后台标识，单独处理每个分包的加载状态。
 const RetainedPage = memo(function RetainedPage({
+  access,
   route,
   title,
   active,
@@ -71,7 +75,7 @@ const RetainedPage = memo(function RetainedPage({
             </p>
           }
         >
-          <PageBody Page={Page} />
+          <PageBody key={access} Page={Page} />
         </Suspense>
       </WorkspacePane>
     </TabGuardScope>
@@ -194,6 +198,11 @@ export default function Workspace({
 }) {
   const key = `ui.sidebar.${profile.userId}`;
   const sections = useNavSections(links);
+  const access = useMemo(
+    // 业务页按权限隔离表单与证据，撤权后保留可访问标签并销毁旧动作窗口。
+    () => accessKey(profile),
+    [profile],
+  );
   const navigate = useNavigate();
   const open = useCallback(
     // URL 是当前标签的唯一来源，使浏览器前进后退与侧栏保持一致。
@@ -301,6 +310,11 @@ export default function Workspace({
               tab.visited && (
                 <RetainedPage
                   key={`${tab.route}:${tab.revision}`}
+                  access={
+                    ["device", "rhythm", "platform"].includes(navGroup(tab.route))
+                      ? access
+                      : undefined
+                  }
                   route={tab.route}
                   title={tab.title}
                   active={tab.route === route}

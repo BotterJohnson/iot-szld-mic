@@ -1,0 +1,210 @@
+.sv-dashboard {
+  font-variant-numeric: tabular-nums;
+}
+.sv-canvas {
+  --wire: color-mix(in srgb, var(--active) 28%, var(--line));
+  display: grid;
+  gap: 72px;
+  padding: 38px clamp(14px, 2vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--secondary) 18%, transparent) 0.7px,
+      transparent 1px
+    )
+    center / 15px 15px,
+    radial-gradient(
+      ellipse at top,
+      color-mix(in srgb, var(--active) 7%, transparent),
+      transparent 72%
+    ),
+    var(--id-tint);
+}
+.sv-source {
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+.sv-node {
+  display: grid;
+  position: relative;
+  gap: 10px;
+  place-items: center;
+  align-content: center;
+  min-width: 0;
+  padding: 18px 8px;
+  background: var(--background);
+  border-radius: 14px;
+  border: 1px solid var(--input);
+  box-shadow: 0 3px 9px #0d306707;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    translate 0.15s;
+}
+.sv-node:hover {
+  border-color: var(--wire);
+  translate: 0 -2px;
+}
+.sv-node[aria-pressed="true"] {
+  border-color: var(--active);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--active) 10%, transparent),
+    0 8px 22px #073c7d0b;
+}
+.sv-node small,
+.sv-node b {
+  display: block;
+}
+.sv-node b {
+  font-weight: 600;
+}
+.sv-node small {
+  color: var(--secondary);
+  font:
+    12px / 1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.sv-glyph {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: var(--active);
+  background: var(--accent);
+}
+.sv-source .sv-node {
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+  width: min(100%, 264px);
+  text-align: left;
+  padding: 15px 18px;
+}
+.sv-peers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  position: relative;
+  margin-inline: -6px;
+}
+.sv-peers .sv-node {
+  margin-inline: 6px;
+}
+.sv-peers:before,
+.sv-source:after,
+.sv-peers .sv-node:before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: var(--wire);
+}
+.sv-peers:before {
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  top: -36px;
+}
+.sv-source:after,
+.sv-peers .sv-node:before {
+  width: 1px;
+  height: 36px;
+  left: 50%;
+}
+.sv-source:after {
+  top: 100%;
+}
+.sv-peers .sv-node:before {
+  bottom: calc(100% + 1px);
+}
+.sv-node[data-state="up"],
+.sv-history [data-state="up"] {
+  --signal: var(--id-green);
+}
+.sv-node[data-state="down"],
+.sv-history [data-state="down"] {
+  --signal: var(--danger);
+}
+.sv-state {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--signal, var(--secondary));
+}
+.sv-state > i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 11%, transparent);
+}
+.sv-history {
+  display: grid;
+  grid-auto-columns: calc((100% - 87px) / 30);
+  grid-auto-flow: column;
+  justify-content: end;
+  gap: 3px;
+  height: 22px;
+  margin-top: 5px;
+}
+.sv-history > span {
+  grid-row: 1;
+  border-radius: 3px;
+  background: var(--signal, var(--secondary));
+}
+
+.sv-history > span[aria-hidden="true"] {
+  background: color-mix(in srgb, var(--line) 46%, transparent);
+  border: 1px dashed var(--line);
+}
+.sv-detail {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) 2fr;
+  align-items: center;
+  gap: 20px;
+}
+@container business (max-width: 755px) {
+  .sv-canvas {
+    gap: 15px;
+    padding: 16px;
+  }
+  .sv-source .sv-node,
+  .sv-peers .sv-node {
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 11px 12px;
+    margin: 0;
+  }
+  .sv-source:after,
+  .sv-peers:before,
+  .sv-peers .sv-node:before {
+    display: none;
+  }
+  .sv-peers {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-left: 14px;
+    border-left: 1px solid var(--wire);
+    margin: 0 0 0 14px;
+  }
+  .sv-detail {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-node {
+    transition: none;
+  }
+  .sv-node:hover {
+    translate: none;
+  }
+}

@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRight, Search } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { accountAccess } from "@/features/account/access";
 import { tabIcons } from "./tab-bar";
 import { loadCollapsed, navGroup, saveCollapsed } from "./tab-storage";
@@ -36,6 +36,8 @@ export function groupNavigation(links: readonly NavLink[], query: string) {
 
 const titles = {
   device: "设备管理",
+  rhythm: "律动管理",
+  platform: "系统管理",
   account: "个人中心",
   identity: "用户与权限",
   mini: "小程序",
@@ -87,10 +89,31 @@ interface NavigationProps {
 // 搜索只暂时展开命中的组；清空、取消或选中后还原原有状态。
 export function Navigation({ links, compact = false, close, sections }: NavigationProps) {
   const prefix = useId();
+  const { pathname } = useLocation();
+  const navigation = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [searchCollapsed, setSearchCollapsed] = useState<string[]>([]);
   const searching = !!query.trim();
   const groups = groupNavigation(links, query);
+  useLayoutEffect(
+    // 长菜单直达和快捷搜索结束时定位当前页，尊重用户手动收起的分组。
+    () => {
+      const nav = navigation.current;
+      if (!nav?.offsetHeight) return;
+      if (searching) {
+        nav.scrollTop = 0;
+        return;
+      }
+      const visible = nav.querySelectorAll<HTMLAnchorElement>(".nav-section-body:not([inert]) a");
+      for (const link of visible) {
+        if (link.pathname === pathname) {
+          link.scrollIntoView({ block: "nearest", inline: "nearest" });
+          break;
+        }
+      }
+    },
+    [pathname, searching],
+  );
   // 每次修改搜索词都显示全部新结果。
   function search(value: string) {
     setQuery(value);
@@ -102,7 +125,7 @@ export function Navigation({ links, compact = false, close, sections }: Navigati
     close?.();
   }
   return (
-    <nav aria-label="主导航" className="menu-links">
+    <nav aria-label="主导航" className="menu-links" data-dense={links.length > 9}>
       {!compact && (
         <label className="nav-filter">
           <Search size={17} aria-hidden />
@@ -135,61 +158,63 @@ export function Navigation({ links, compact = false, close, sections }: Navigati
           {!query && !close && <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl "}K</kbd>}
         </label>
       )}
-      {!groups.length && searching && <p role="status">未找到匹配页面</p>}
-      {groups.map(
-        // 紧凑状态只显示图标，所有已获准入口仍可操作。
-        ({ id, links: items }) => {
-          const hidden =
-            !compact && (searching ? searchCollapsed : sections.collapsed).includes(id);
-          const region = `${prefix}-${id}`;
-          return (
-            <div className="nav-section" key={id}>
-              {!compact && (
-                <button
-                  type="button"
-                  className="nav-section-toggle"
-                  aria-expanded={!hidden}
-                  aria-controls={region}
-                  onClick={
-                    // 标题和箭头共用同一个原生按钮，搜索时只切换临时状态。
-                    () => {
-                      if (searching) setSearchCollapsed(toggleGroup(searchCollapsed, id));
-                      else sections.toggle(id);
+      <div className="nav-groups" ref={navigation}>
+        {!groups.length && searching && <p role="status">未找到匹配页面</p>}
+        {groups.map(
+          // 紧凑状态只显示图标，所有已获准入口仍可操作。
+          ({ id, links: items }) => {
+            const hidden =
+              !compact && (searching ? searchCollapsed : sections.collapsed).includes(id);
+            const region = `${prefix}-${id}`;
+            return (
+              <div className="nav-section" key={id}>
+                {!compact && (
+                  <button
+                    type="button"
+                    className="nav-section-toggle"
+                    aria-expanded={!hidden}
+                    aria-controls={region}
+                    onClick={
+                      // 标题和箭头共用同一个原生按钮，搜索时只切换临时状态。
+                      () => {
+                        if (searching) setSearchCollapsed(toggleGroup(searchCollapsed, id));
+                        else sections.toggle(id);
+                      }
                     }
-                  }
-                >
-                  <span>{titles[id]}</span>
-                  <ChevronRight size={13} aria-hidden />
-                </button>
-              )}
-              <div id={region} className="nav-section-body" inert={hidden} aria-hidden={hidden}>
-                <div className="nav-section-items">
-                  {items.map(
-                    // 图标取自工作区白名单，不加载外部资源。
-                    ({ route, title }) => {
-                      const Icon = tabIcons[route];
-                      return (
-                        <Link
-                          key={route}
-                          to={route}
-                          preload="intent"
-                          activeOptions={{ exact: true }}
-                          aria-label={title}
-                          title={compact ? title : undefined}
-                          onClick={selectPage}
-                        >
-                          <Icon size={17} aria-hidden />
-                          {!compact && <span className="truncate">{title}</span>}
-                        </Link>
-                      );
-                    },
-                  )}
+                  >
+                    <span>{titles[id]}</span>
+                    <ChevronRight size={13} aria-hidden />
+                  </button>
+                )}
+                <div id={region} className="nav-section-body" inert={hidden} aria-hidden={hidden}>
+                  <div className="nav-section-items">
+                    {items.map(
+                      // 图标取自工作区白名单，不加载外部资源。
+                      ({ route, title }) => {
+                        const Icon = tabIcons[route];
+                        return (
+                          <Link
+                            key={route}
+                            to={route}
+                            preload="intent"
+                            activeOptions={{ exact: true }}
+                            aria-label={title}
+                            title={compact ? title : undefined}
+                            onClick={selectPage}
+                          >
+                            <Icon size={17} aria-hidden />
+                            {!compact && <span className="truncate">{title}</span>}
+                          </Link>
+                        );
+                      },
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        },
-      )}
+            );
+          },
+        )}
+      </div>
     </nav>
   );
 }

@@ -1,16 +1,33 @@
 import {
+  Activity,
+  Archive,
   ArrowLeftToLine,
   ArrowRightToLine,
+  AudioLines,
+  BookOpen,
+  CalendarRange,
   ChevronDown,
   CircleUserRound,
+  Clock3,
+  CloudUpload,
   Cpu,
+  FolderLock,
+  HardDrive,
   History,
+  Inbox,
   KeyRound,
+  ListChecks,
+  ListMusic,
   ListTree,
+  LogIn,
+  MapPinned,
+  Megaphone,
   Package,
   PanelsTopLeft,
   RotateCw,
+  ScrollText,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
   UserRoundCog,
   UsersRound,
@@ -43,6 +60,23 @@ interface TabBarProps {
 export const tabIcons = {
   "/devices": Cpu,
   "/device-catalog": Package,
+  "/device-location": MapPinned,
+  "/location-policies": CalendarRange,
+  "/firmware": HardDrive,
+  "/ota": CloudUpload,
+  "/rhythm/versions": AudioLines,
+  "/rhythm/library": ListMusic,
+  "/platform/dictionaries": BookOpen,
+  "/platform/parameters": SlidersHorizontal,
+  "/platform/files": FolderLock,
+  "/platform/login-audit": LogIn,
+  "/platform/operations": ScrollText,
+  "/platform/jobs": Clock3,
+  "/platform/job-logs": ListChecks,
+  "/platform/retention": Archive,
+  "/platform/notices": Megaphone,
+  "/platform/inbox": Inbox,
+  "/platform/services": Activity,
   "/account": CircleUserRound,
   "/account/login-records": History,
   "/identity/users": UserRoundCog,
@@ -193,7 +227,12 @@ export function TabBar({ tabs, active, onActivate, onAction, onReorder }: TabBar
           ({ route, title }, i) => {
             const Icon = tabIcons[route];
             return (
-              <div role="presentation" className="tab-cell" key={route}>
+              <div
+                role="presentation"
+                className="tab-cell"
+                key={route}
+                data-pinned={route === home || undefined}
+              >
                 <button
                   type="button"
                   role="tab"

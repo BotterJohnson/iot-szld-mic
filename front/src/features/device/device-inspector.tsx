@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronLeft, ChevronRight, Cpu, RefreshCw } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import {
@@ -13,6 +12,8 @@ import {
 } from "@/api/device";
 import { ApiError } from "@/api/session";
 import { Button, Drawer, Feedback, Notice } from "../identity/ui";
+import { useRead } from "../shared/data";
+import { DeviceActions } from "./device-actions";
 import "./device-inspector.css";
 
 const timeFormat = new Intl.DateTimeFormat("zh-CN", {
@@ -41,6 +42,7 @@ interface DeviceInspectorProps {
   id: string;
   asset?: DeviceAsset;
   canReadSnapshot?: boolean;
+  basic?: boolean;
   onClose: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
@@ -51,25 +53,23 @@ export default function DeviceInspector({
   id,
   asset,
   canReadSnapshot = false,
+  basic = false,
   onClose,
   onPrevious,
   onNext,
 }: DeviceInspectorProps) {
   const body = useRef<HTMLDivElement>(null);
-  const info = useQuery({
-    queryKey: ["devices", "detail", id],
-    gcTime: 0,
-    refetchOnMount: "always",
+  const info = useRead(
+    ["devices", "detail", id],
     // 切换主键或关闭时取消失去订阅的详情请求。
-    queryFn: ({ signal }) => getDevice(id, signal),
-  });
-  const snapshot = useQuery({
-    queryKey: ["devices", "snapshot", id],
-    enabled: canReadSnapshot,
-    refetchOnMount: "always",
+    (signal) => getDevice(id, signal),
+  );
+  const snapshot = useRead(
+    ["devices", "snapshot", id],
     // 打开详情时核对单台设备最新快照，切换后取消旧请求。
-    queryFn: ({ signal }) => getDeviceSnapshot(id, signal),
-  });
+    (signal) => getDeviceSnapshot(id, signal),
+    canReadSnapshot,
+  );
 
   // 只在当前抽屉内响应方向键，保留浏览器快捷键和后续表单编辑行为。
   useEffect(() => {
@@ -146,7 +146,7 @@ export default function DeviceInspector({
               重新读取
             </Button>
           </div>
-        ) : info.isFetching || !info.data ? (
+        ) : !info.data ? (
           <p className="device-inspector-reading" role="status">
             正在读取设备详情…
           </p>
@@ -161,6 +161,7 @@ export default function DeviceInspector({
                   : undefined
               }
             />
+            {!basic && asset?.id === id && <DeviceActions key={id} asset={asset} />}
             {canReadSnapshot && (
               <div className="device-inspector-sync">
                 {snapshot.error && <Feedback error={snapshot.error} />}

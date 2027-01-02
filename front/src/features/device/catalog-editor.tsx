@@ -12,6 +12,7 @@ import { ApiError, accessKey, type Profile } from "@/api/session";
 import { usePaneActive } from "@/components/common/workspace-layer";
 import { useTabForm, useTabGuard } from "@/layouts/tab-guard";
 import { Button, Drawer, Feedback, Field, Notice, SearchInput } from "../identity/ui";
+import { beforeRead } from "../shared/data";
 
 // 打开抽屉时固定操作类型和对象，后台刷新不会替换确认目标。
 export type CatalogPanel =
@@ -103,12 +104,14 @@ export function productOptions(profile: Profile, filter: boolean, keyword = "") 
   return queryOptions({
     queryKey: ["device-catalog", accessKey(profile), "product-options", filter, keyword],
     // 候选列表在读请求取消时停止网络访问。
-    queryFn: ({ signal }) =>
-      getCatalog(
+    queryFn: async ({ signal }) => {
+      await beforeRead(signal);
+      return getCatalog(
         "products",
         { keyword, enabled: filter ? undefined : true, pageSize: 100 },
         signal,
-      ),
+      );
+    },
   });
 }
 

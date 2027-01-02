@@ -392,12 +392,35 @@ interface Query {
   userId?: string;
   deviceId?: string;
   productId?: string;
+  field?: string;
+  capabilityId?: string;
+  fromMs?: number;
+  toMs?: number;
+  requestId?: string;
+  status?: string;
+  pendingOnly?: boolean;
+  dataVersion?: string;
+  groupId?: string;
+  typeId?: string;
+  code?: string;
+  value?: string;
+  configKey?: string;
+  categoryId?: string;
+  jobId?: string;
+  runKey?: string;
+  kind?: string;
+  days?: number;
+  result?: string;
+  untilMs?: number;
+  action?: string;
+  audience?: string;
+  unreadOnly?: boolean;
 }
 
 // 业务接口仅声明方法与参数，令牌由当前会话提供。
 type ProtectedOptions =
   | { method: "GET"; query?: Query; signal?: AbortSignal }
-  | { method: "DELETE"; query?: { client: string } }
+  | { method: "DELETE"; query?: { client: string } | { capabilityId: string } }
   | { method: "POST"; body: object; signal?: AbortSignal }
   | { method: "PUT"; body: object };
 
@@ -414,6 +437,29 @@ function withQuery(path: `/api/v1/${string}`, query?: Query): `/api/v1/${string}
     "userId",
     "deviceId",
     "productId",
+    "field",
+    "capabilityId",
+    "fromMs",
+    "toMs",
+    "requestId",
+    "status",
+    "pendingOnly",
+    "dataVersion",
+    "groupId",
+    "typeId",
+    "code",
+    "value",
+    "configKey",
+    "categoryId",
+    "jobId",
+    "runKey",
+    "kind",
+    "days",
+    "result",
+    "untilMs",
+    "action",
+    "audience",
+    "unreadOnly",
   ] as const) {
     const value = query[key];
     if (value !== undefined) params.set(key, String(value));
@@ -428,11 +474,20 @@ export async function protectedRequest<T>(
   valid: (data: unknown) => data is T,
 ): Promise<T> {
   if (snapshot.status !== "authenticated") throw new ApiError("http", "请重新登录", 401);
-  // 网关的预览和组合筛选使用 POST 承载条件，仍按只读请求取消处理。
+  // 仅允许取消无写入的预览和查询。OTA 预览会创建任务，必须等服务端确认。
   const read =
     options.method === "GET" ||
     (options.method === "POST" &&
-      (path === "/api/v1/identity/permission-preview" || path === "/api/v1/fleet/search"));
+      ([
+        "/api/v1/identity/permission-preview",
+        "/api/v1/fleet/search",
+        "/api/v1/fleet/scan",
+        "/api/v1/fleet/export",
+        "/api/v1/rhythm/level-preview",
+      ].includes(path) ||
+        /^\/api\/v1\/(?:fleet\/(?:devices\/-?\d+\/model-preview|models\/-?\d+\/capability-preview)|rhythm\/versions\/-?\d+\/modes\/-?\d+\/fit-preview)$/.test(
+          path,
+        )));
   const caller = read ? options.signal : undefined;
   const current = scope.signal;
   const signal = AbortSignal.any([current, protectedReads.signal, ...(caller ? [caller] : [])]);

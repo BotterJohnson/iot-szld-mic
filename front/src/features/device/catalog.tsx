@@ -15,6 +15,7 @@ import {
   StatusFilter,
   Table,
 } from "../identity/ui";
+import { beforeRead } from "../shared/data";
 import {
   CatalogEditor,
   type CatalogPanel,
@@ -23,6 +24,7 @@ import {
   productOptions,
 } from "./catalog-editor";
 import "./catalog.css";
+import { CatalogRules, ModelDefaults } from "./catalog-rules";
 
 const sections = [
   { resource: "products", label: "产品系列", Icon: Layers3 },
@@ -130,8 +132,9 @@ function CatalogPage({ profile }: { profile: Profile }) {
     queryKey: [...queryKey, resource, filter],
     enabled: active,
     // 资源或筛选切换时取消旧请求，迟到结果不会占据当前表格。
-    queryFn: ({ signal }) =>
-      getCatalog(
+    queryFn: async ({ signal }) => {
+      await beforeRead(signal);
+      return getCatalog(
         resource,
         {
           keyword: filter.keyword || undefined,
@@ -141,7 +144,8 @@ function CatalogPage({ profile }: { profile: Profile }) {
           pageSize: filter.pageSize,
         },
         signal,
-      ),
+      );
+    },
   });
   const products = useQuery({
     ...productOptions(profile, true),
@@ -211,14 +215,17 @@ function CatalogPage({ profile }: { profile: Profile }) {
         <PageHeading
           title="产品目录"
           actions={
-            <CatalogCreateAction
-              label={label}
-              canWrite={canWrite}
-              onClick={
-                // 新增不依赖当前页是否存在记录。
-                () => open({ kind: "create" })
-              }
-            />
+            <>
+              <CatalogRules />
+              <CatalogCreateAction
+                label={label}
+                canWrite={canWrite}
+                onClick={
+                  // 新增不依赖当前页是否存在记录。
+                  () => open({ kind: "create" })
+                }
+              />
+            </>
           }
         />
         <fieldset className="id-tabs device-catalog-resources" aria-label="目录类别">
@@ -301,7 +308,7 @@ function CatalogPage({ profile }: { profile: Profile }) {
               "编码",
               ...(models ? ["所属产品"] : []),
               "状态",
-              ...(canWrite ? ["操作"] : []),
+              ...(canWrite || models ? ["操作"] : []),
             ]}
             loading={list.isFetching}
             empty={filtered ? `没有匹配的${label}` : `暂无${label}`}
@@ -333,9 +340,12 @@ function CatalogPage({ profile }: { profile: Profile }) {
                         {item.enabled ? "已启用" : "已停用"}
                       </Badge>
                     </td>
-                    {canWrite && (
+                    {(canWrite || models) && (
                       <td>
-                        <CatalogRowActions item={item} canWrite open={open} />
+                        <div className="id-row">
+                          {models && <ModelDefaults model={item} />}
+                          <CatalogRowActions item={item} canWrite={canWrite} open={open} />
+                        </div>
                       </td>
                     )}
                   </tr>

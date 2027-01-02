@@ -1,0 +1,68 @@
+.pf-letter {
+  min-width: 0;
+  min-height: 270px;
+  border: 1px solid var(--line);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--active) 4%, var(--surface)),
+    var(--surface) 95px
+  );
+  border-radius: 14px;
+  padding: clamp(18px, 3vw, 36px);
+  overflow-wrap: anywhere;
+  box-shadow: var(--id-shadow);
+}
+.pf-letter > .biz-row {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.pf-letter > .biz-row .id-row {
+  color: var(--active);
+  font-size: 13px;
+  font-weight: 550;
+}
+.pf-letter h2 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  margin: 28px 0 18px;
+  line-height: 1.45;
+}
+.pf-letter p {
+  font-size: 15px;
+  white-space: pre-wrap;
+  line-height: 1.95;
+}
+.pf-compose {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: 20px;
+}
+.pf-compose > .biz-section {
+  padding-top: 3px;
+}
+.pf-compose .pf-letter {
+  padding: 22px;
+  max-height: 55dvh;
+  overflow: auto;
+}
+.pf-mailbox .biz-option strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.pf-mailbox .biz-option {
+  align-items: baseline;
+}
+.pf-mailbox .biz-option small {
+  margin-top: 4px;
+}
+@media (max-width: 640px) {
+  .pf-compose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-letter {
+    min-height: 180px;
+  }
+}

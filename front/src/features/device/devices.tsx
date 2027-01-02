@@ -5,8 +5,10 @@ import { type DeviceAsset, type DeviceSearchResult, getDevices, searchDevices } 
 import { ApiError, accessKey, session } from "@/api/session";
 import { usePaneActive } from "@/components/common/workspace-layer";
 import { Button, Feedback, PageHeading, Pagination, SearchInput } from "../identity/ui";
+import { beforeRead } from "../shared/data";
 import DeviceInspector from "./device-inspector";
 import DeviceViews from "./device-views";
+import { type ExtraFilters, FleetActions } from "./fleet-actions";
 import { connection, readPageSnapshots } from "./page-snapshots";
 import "./devices.css";
 
@@ -36,6 +38,7 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
   const [text, setText] = useState("");
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState<Lifecycle>("");
+  const [extra, setExtra] = useState<ExtraFilters>({});
   const [net, setNet] = useState("");
   const [usage, setUsage] = useState("");
   const [selected, setSelected] = useState<string>();
@@ -43,17 +46,29 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const focusAfterClose = useRef(false);
   const devices = useQuery({
-    queryKey: ["devices", "list", keyword, status, page, pageSize],
+    // 未加高级条件时沿用原列表缓存，只有实际筛选时才隔离型号和分组。
+    queryKey: [
+      "devices",
+      "list",
+      keyword,
+      status,
+      page,
+      pageSize,
+      ...(extra.modelId || extra.groupIds?.length ? [extra] : []),
+    ],
     enabled: active,
     // 关键词只按文本传递，翻页或切换条件时取消旧请求。
     queryFn: async ({ signal }): Promise<DeviceSearchResult & { basic?: boolean }> => {
+      await beforeRead(signal);
       const query = { keyword: keyword || undefined, page, pageSize };
       try {
-        return await searchDevices({ ...query, status: status || undefined }, signal);
+        return await searchDevices({ ...query, ...extra, status: status || undefined }, signal);
       } catch (error) {
         // 旧网关未注册搜索路由时保留 D01。拒绝访问、业务错误或带生命周期条件时禁止降级。
         if (
           status ||
+          extra.modelId ||
+          extra.groupIds?.length ||
           !(error instanceof ApiError) ||
           error.status !== 404 ||
           error.code !== 0 ||
@@ -68,16 +83,20 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
   const data = devices.isError ? undefined : devices.data;
   const basic = !!data?.basic;
   const telemetry = allowed && !basic;
+  // 主列表没有跨页筛选时已经返回总量，避免额外发出同范围的首页查询。
+  const allDevices = !keyword && !status && !extra.modelId && !extra.groupIds?.length;
   const stats = useQueries({
     queries: totals.map(
       // 各取一条，仅消费网关授权过滤后的总数。
       (state) => ({
         queryKey: ["devices", "count", state],
-        enabled: active && !!data && !basic,
+        enabled: active && !!data && !basic && (state !== undefined || !allDevices),
         staleTime: 30000,
         // 生命周期计数与当前页查询无关。
-        queryFn: async ({ signal }: { signal: AbortSignal }) =>
-          (await searchDevices({ status: state, page: 1, pageSize: 1 }, signal)).total,
+        queryFn: async ({ signal }: { signal: AbortSignal }) => {
+          await beforeRead(signal);
+          return (await searchDevices({ status: state, page: 1, pageSize: 1 }, signal)).total;
+        },
       }),
     ),
   });
@@ -90,7 +109,10 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
     queryKey: ["devices", "snapshots", ids],
     enabled: active && telemetry && ids.length > 0,
     // 当页快照读取受独立动作权限和请求并发上限约束。
-    queryFn: ({ signal }) => readPageSnapshots(ids, signal),
+    queryFn: async ({ signal }) => {
+      await beforeRead(signal);
+      return readPageSnapshots(ids, signal);
+    },
   });
   const result = telemetry && !batch.isError ? batch.data : undefined;
   const items = (data?.items ?? []).map(
@@ -122,12 +144,12 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
     );
   const countError = stats.find(
     // 统计错误单独显示，不遮挡可用的设备档案。
-    (q) => q.isError,
+    (q, i) => (i !== 0 || !allDevices) && q.isError,
   )?.error;
-  // 离开标签或目标已被移出范围时收起详情。
+  // 只有目标移出范围时才关闭，切换工作区标签保留未提交的编辑。
   useEffect(() => {
-    if (!active || !target?.id) setOpen(false);
-  }, [active, target?.id]);
+    if (!target?.id) setOpen(false);
+  }, [target?.id]);
   // 切换设备后，工作区默认恢复的是第一台的焦点，关闭后修正到最后查看的设备。
   useEffect(() => {
     if (open || !focusAfterClose.current) return;
@@ -175,6 +197,7 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
   }
   // 全局指标切换到对应授权范围，移除其他筛选。
   function globalFilter(value: Lifecycle) {
+    setExtra({});
     setText("");
     setKeyword("");
     setStatus(value);
@@ -230,8 +253,8 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
     {
       label: "全部设备",
       Icon: LayoutGrid,
-      count: basic ? (keyword ? undefined : data?.total) : stats[0]?.data,
-      pressed: !keyword && !status && !net && !usage,
+      count: allDevices ? data?.total : basic ? undefined : stats[0]?.data,
+      pressed: allDevices && !net && !usage,
       // 清除全部条件。
       click: () => globalFilter(""),
     },
@@ -285,30 +308,45 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
         <PageHeading
           title="设备列表"
           actions={
-            <fieldset className="id-tabs device-switch" aria-label="展示方式">
-              <button
-                type="button"
-                aria-pressed={!list}
-                onClick={
-                  // 切回卡片保留当前页和选中设备。
-                  () => setList(false)
-                }
-              >
-                <LayoutGrid size={15} />
-                卡片视图
-              </button>
-              <button
-                type="button"
-                aria-pressed={list}
-                onClick={
-                  // 密集表格共用同一批档案和快照。
-                  () => setList(true)
-                }
-              >
-                <List size={16} />
-                列表视图
-              </button>
-            </fieldset>
+            <>
+              {!basic && data && (
+                <FleetActions
+                  query={{ ...extra, keyword: keyword || undefined, status: status || undefined }}
+                  local={!!(net || usage)}
+                  onApply={
+                    // 更新服务端型号与分组筛选后丢弃原页快照条件。
+                    (filters) => {
+                      setExtra(filters);
+                      changePage(1);
+                    }
+                  }
+                />
+              )}
+              <fieldset className="id-tabs device-switch" aria-label="展示方式">
+                <button
+                  type="button"
+                  aria-pressed={!list}
+                  onClick={
+                    // 切回卡片保留当前页和选中设备。
+                    () => setList(false)
+                  }
+                >
+                  <LayoutGrid size={15} />
+                  卡片视图
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={list}
+                  onClick={
+                    // 密集表格共用同一批档案和快照。
+                    () => setList(true)
+                  }
+                >
+                  <List size={16} />
+                  列表视图
+                </button>
+              </fieldset>
+            </>
           }
         />
         <div className="device-metrics">
@@ -436,7 +474,7 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
                 ? "正在读取设备…"
                 : net || usage
                   ? "本页无匹配设备，请切换页码或重置筛选。"
-                  : keyword || status
+                  : keyword || status || extra.modelId || extra.groupIds?.length
                     ? "没有符合条件的设备"
                     : "暂无可查看的设备"}
             </div>
@@ -452,10 +490,11 @@ function Directory({ telemetry: allowed }: { telemetry: boolean }) {
           onPageSizeChange={resize}
         />
       </div>
-      {active && open && target && (
+      {open && target && (
         <DeviceInspector
           id={target.id}
           asset={target}
+          basic={basic}
           canReadSnapshot={telemetry}
           onClose={close}
           onPrevious={index > 0 ? previous : undefined}

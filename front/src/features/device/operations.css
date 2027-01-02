@@ -1,0 +1,98 @@
+.ops-window {
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--active) 18%, var(--line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 50%, var(--surface)),
+    var(--surface)
+  );
+  font-variant-numeric: tabular-nums;
+}
+.ops-window h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ops-window h3 svg {
+  color: var(--active);
+}
+.ops-strip {
+  height: 54px;
+  align-items: stretch;
+  display: flex;
+  padding-block: 6px;
+  border-block: 1px dashed var(--input);
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 24));
+}
+.ops-window [data-state="online"] {
+  --interval: var(--id-green);
+}
+.ops-window [data-state="offline"] {
+  --interval: var(--danger);
+}
+.ops-window [data-state="unknown"] {
+  --interval: var(--secondary);
+}
+.ops-strip button {
+  flex-basis: 0;
+  min-width: 0;
+  position: relative;
+  transition:
+    opacity 0.18s,
+    scale 0.18s;
+  background: var(--interval);
+  opacity: 0.65;
+}
+.ops-strip button:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.ops-strip button:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.ops-strip button[data-state="unknown"] {
+  background: repeating-linear-gradient(-45deg, var(--input) 0 5px, var(--line) 5px 9px);
+}
+.ops-strip button:is(:hover, [aria-pressed="true"], :focus-visible) {
+  opacity: 1;
+  scale: 1 1.12;
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px var(--interval);
+}
+.ops-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ops-stat-grid small,
+.ops-stat-grid b {
+  display: block;
+}
+.ops-stat-grid small {
+  color: var(--secondary);
+}
+.ops-stat-grid b {
+  font-size: 16px;
+  margin-top: 2px;
+  font-weight: 550;
+}
+.ops-stat-grid small:before {
+  content: "";
+  display: inline-block;
+  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  background: var(--interval);
+}
+.ops-evidence {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-strip button {
+    transition: none;
+  }
+}

@@ -22,8 +22,22 @@ interface TabSnapshot {
 }
 
 // 侧栏与持久化统一使用内建分组编号，不依赖服务端返回的标题。
-export function navGroup(route: AccountRoute): "account" | "identity" | "mini" | "device" {
-  if (route === "/devices" || route === "/device-catalog") return "device";
+export function navGroup(
+  route: AccountRoute,
+): "account" | "identity" | "mini" | "device" | "rhythm" | "platform" {
+  if (route.startsWith("/platform/")) return "platform";
+  if (route.startsWith("/rhythm/")) return "rhythm";
+  if (
+    [
+      "/devices",
+      "/device-catalog",
+      "/device-location",
+      "/location-policies",
+      "/firmware",
+      "/ota",
+    ].includes(route)
+  )
+    return "device";
   if (route === "/identity/mini-users") return "mini";
   return route.startsWith("/account") ? "account" : "identity";
 }
@@ -35,7 +49,7 @@ function filtersFor(
   permissions: string[],
 ): TabFilters {
   // 设备查询与选中目标只随打开的标签保留，不跨刷新恢复。
-  if (navGroup(route) === "device") return {};
+  if (["device", "rhythm", "platform"].includes(navGroup(route))) return {};
   if (!source || typeof source !== "object" || route.startsWith("/account")) return {};
   const { client, page, pageSize, enabled, status } = source;
   const result: TabFilters = {};

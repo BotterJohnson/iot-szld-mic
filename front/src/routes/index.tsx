@@ -14,8 +14,15 @@ import { Brand } from "@/components/common/brand";
 import { ThemeMenu } from "@/components/common/theme";
 import { Button } from "@/components/ui/button";
 import { type AccountRoute, accountAccess } from "@/features/account/access";
-import { LoginForm } from "@/features/account/login";
-import { RegisterForm } from "@/features/account/register";
+
+const LoginForm = lazy(
+  // 已恢复会话时无需下载登录表单和点选验证界面。
+  async () => ({ default: (await import("@/features/account/login")).LoginForm }),
+);
+const RegisterForm = lazy(
+  // 仅访问注册入口时加载自助申请表单。
+  async () => ({ default: (await import("@/features/account/register")).RegisterForm }),
+);
 
 const Workspace = lazy(
   // 登录后再加载折叠布局、抽屉及动效依赖。
@@ -60,7 +67,9 @@ function Root() {
             <ThemeMenu />
           </div>
           <div className="form-wrap">
-            {registering ? <RegisterForm /> : <LoginForm error={state.error} />}
+            <Suspense fallback={<p role="status">正在加载表单…</p>}>
+              {registering ? <RegisterForm /> : <LoginForm error={state.error} />}
+            </Suspense>
             {!registering && state.status === "error" && (
               <Button variant="outline" className="mt-4" onClick={session.restore}>
                 重新检查会话
@@ -140,6 +149,91 @@ const Users = lazy(
 );
 // 路由和标签共用同一组稳定的组件，避免一个 Outlet 在切页时替换所有缓存实例。
 const pages = {
+  "/platform/notices": lazyRouteComponent(
+    // 仅在获准进入公告管理时加载对应模块。
+    () => import("@/features/platform/notices"),
+    "Notices",
+  ),
+  "/platform/inbox": lazyRouteComponent(
+    // 仅在获准进入消息中心时加载对应模块。
+    () => import("@/features/platform/notices"),
+    "InboxPage",
+  ),
+  "/platform/retention": lazyRouteComponent(
+    // 仅在获准进入日志保留时加载对应模块。
+    () => import("@/features/platform/retention"),
+    "Retention",
+  ),
+  "/platform/jobs": lazyRouteComponent(
+    // 仅在获准进入定时任务时加载对应模块。
+    () => import("@/features/platform/jobs"),
+    "Jobs",
+  ),
+  "/platform/job-logs": lazyRouteComponent(
+    // 仅在获准进入任务日志时加载对应模块。
+    () => import("@/features/platform/jobs"),
+    "JobLogs",
+  ),
+  "/platform/services": lazyRouteComponent(
+    // 仅在获准进入服务监控时加载对应模块。
+    () => import("@/features/platform/services"),
+    "Services",
+  ),
+  "/platform/login-audit": lazyRouteComponent(
+    // 仅在获准进入登录审计时加载对应模块。
+    () => import("@/features/platform/audit"),
+    "LoginAudit",
+  ),
+  "/platform/operations": lazyRouteComponent(
+    // 仅在获准进入操作审计时加载对应模块。
+    () => import("@/features/platform/audit"),
+    "Operations",
+  ),
+  "/platform/files": lazyRouteComponent(
+    // 仅在获准进入私有文件时加载对应模块。
+    () => import("@/features/platform/files"),
+    "Files",
+  ),
+  "/platform/dictionaries": lazyRouteComponent(
+    // 仅在获准进入数据字典时加载对应模块。
+    () => import("@/features/platform/settings"),
+    "Dictionaries",
+  ),
+  "/platform/parameters": lazyRouteComponent(
+    // 仅在获准进入系统参数时加载对应模块。
+    () => import("@/features/platform/settings"),
+    "Parameters",
+  ),
+  "/rhythm/library": lazyRouteComponent(
+    // 仅在获准进入模式与处方时加载对应模块。
+    () => import("@/features/rhythm/library"),
+    "Library",
+  ),
+  "/rhythm/versions": lazyRouteComponent(
+    // 仅在获准进入律动编排时加载对应模块。
+    () => import("@/features/rhythm/versions"),
+    "Versions",
+  ),
+  "/firmware": lazyRouteComponent(
+    // 仅在获准进入固件库时加载对应模块。
+    () => import("@/features/device/ota"),
+    "Firmware",
+  ),
+  "/ota": lazyRouteComponent(
+    // 仅在获准进入升级任务时加载对应模块。
+    () => import("@/features/device/ota"),
+    "Upgrades",
+  ),
+  "/device-location": lazyRouteComponent(
+    // 仅在获准进入定位复核时加载对应模块。
+    () => import("@/features/device/location"),
+    "Locations",
+  ),
+  "/location-policies": lazyRouteComponent(
+    // 仅在获准进入定位策略时加载对应模块。
+    () => import("@/features/device/location"),
+    "Policies",
+  ),
   "/devices": lazyRouteComponent(
     // 设备查询独立加载，不预取任何设备数据。
     () => import("@/features/device/devices"),
@@ -244,6 +338,108 @@ export const router = createRouter({
     index,
     login,
     register,
+    createRoute({
+      // 公告管理复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/notices",
+      component: pages["/platform/notices"],
+    }),
+    createRoute({
+      // 消息中心复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/inbox",
+      component: pages["/platform/inbox"],
+    }),
+    createRoute({
+      // 日志保留复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/retention",
+      component: pages["/platform/retention"],
+    }),
+    createRoute({
+      // 定时任务复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/jobs",
+      component: pages["/platform/jobs"],
+    }),
+    createRoute({
+      // 任务日志复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/job-logs",
+      component: pages["/platform/job-logs"],
+    }),
+    createRoute({
+      // 服务监控复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/services",
+      component: pages["/platform/services"],
+    }),
+    createRoute({
+      // 登录审计复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/login-audit",
+      component: pages["/platform/login-audit"],
+    }),
+    createRoute({
+      // 操作审计复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/operations",
+      component: pages["/platform/operations"],
+    }),
+    createRoute({
+      // 私有文件复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/files",
+      component: pages["/platform/files"],
+    }),
+    createRoute({
+      // 数据字典复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/dictionaries",
+      component: pages["/platform/dictionaries"],
+    }),
+    createRoute({
+      // 系统参数复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/platform/parameters",
+      component: pages["/platform/parameters"],
+    }),
+    createRoute({
+      // 模式与处方复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/rhythm/library",
+      component: pages["/rhythm/library"],
+    }),
+    createRoute({
+      // 律动编排复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/rhythm/versions",
+      component: pages["/rhythm/versions"],
+    }),
+    createRoute({
+      // 固件库复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/firmware",
+      component: pages["/firmware"],
+    }),
+    createRoute({
+      // 升级任务复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/ota",
+      component: pages["/ota"],
+    }),
+    createRoute({
+      // 定位复核复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/device-location",
+      component: pages["/device-location"],
+    }),
+    createRoute({
+      // 定位策略复用工作区的菜单和入口鉴权。
+      getParentRoute: () => root,
+      path: "/location-policies",
+      component: pages["/location-policies"],
+    }),
     home,
     records,
     users,

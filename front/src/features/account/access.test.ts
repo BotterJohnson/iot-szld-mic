@@ -125,3 +125,55 @@ it("设备入口同时核对菜单与各自的读取权限", () => {
   profile.menus = [];
   expect(accountAccess(profile).links).toEqual([]);
 });
+
+// 新工作区逐个绑定读取权限，避免其他页签或同模块写入权代替菜单授权。
+it.each([
+  ["/device-location", "location.read"],
+  ["/location-policies", "location_policy.read"],
+  ["/firmware", "firmware.read"],
+  ["/ota", "ota.read"],
+  ["/rhythm/versions", "rhythm.read"],
+  ["/rhythm/library", "rhythm_legacy.read"],
+  ["/platform/dictionaries", "platform_dict.read"],
+  ["/platform/parameters", "platform_config.read"],
+  ["/platform/files", "platform_file.read"],
+  ["/platform/login-audit", "platform_login.read"],
+  ["/platform/operations", "platform_operation.read"],
+  ["/platform/jobs", "platform_job.read"],
+  ["/platform/job-logs", "platform_job_log.read"],
+  ["/platform/retention", "platform_retention.manage"],
+  ["/platform/notices", "platform_notice.read"],
+  ["/platform/inbox", "platform_inbox.read"],
+  ["/platform/services", "platform_monitor.read"],
+])(
+  "按菜单和独立权限核验 %s",
+  // 每次只允许最小权限，并同时检查撤销菜单与读权的效果。
+  (route, permission) => {
+    const profile: Profile = {
+      userId: "42",
+      username: "reader",
+      displayName: "",
+      roles: [],
+      permissions: [permission],
+      menus: [
+        {
+          code: "business",
+          title: "业务",
+          kind: "page",
+          icon: "",
+          route,
+          sortOrder: 1,
+          parentCode: "",
+        },
+      ],
+    };
+    expect(accountAccess(profile).links).toEqual([{ route, title: "业务" }]);
+    expect(accountAccess({ ...profile, menus: [] }).links).toEqual([]);
+    expect(
+      accountAccess({
+        ...profile,
+        permissions: ["device.read", "rhythm.write", "platform_notice.write"],
+      }).links,
+    ).toEqual([]);
+  },
+);

@@ -290,7 +290,9 @@ test("切换卡片和列表并在当前页筛选在线设备", async ({ page }) 
   await cardView.click();
   await expect(cardView).toHaveAttribute("aria-pressed", "true");
 
-  // 确认全局统计已发出，避免把并发的初始化请求误判为本页筛选请求。
+  // 未筛选时从主列表直接读取设备总数，只需另查两项生命周期计数。
+  const all = page.getByRole("button", { name: "全部设备", exact: true });
+  await expect(all).toContainText("2");
   await expect
     .poll(
       // 返回已拦截的搜索参数供异步断言。
@@ -299,15 +301,16 @@ test("切换卡片和列表并在当前页筛选在线设备", async ({ page }) 
     .toEqual(
       expect.arrayContaining([
         { page: 1, pageSize: 12 },
-        { page: 1, pageSize: 1 },
         { page: 1, pageSize: 1, status: "inactive" },
         { page: 1, pageSize: 1, status: "disabled" },
       ]),
     );
+  expect(searches).toHaveLength(3);
   const searchesBefore = searches.length;
   await page.getByRole("button", { name: /^在线(?:\s|$)/ }).click();
   await expect(first).toBeVisible();
   await expect(second).toHaveCount(0);
+  await expect(all).toContainText("2");
   expect(searches).toHaveLength(searchesBefore);
 
   await first.click();

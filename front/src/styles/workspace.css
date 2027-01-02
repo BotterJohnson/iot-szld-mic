@@ -90,6 +90,10 @@
   height: 244px;
   background: var(--chip) center bottom / 216px 244px no-repeat;
 }
+/* 菜单延伸至底部时压低芯片纹理的对比度，保留入口文字的可读性。 */
+:is(.rail, .drawer):has(.menu-links[data-dense="true"])::before {
+  opacity: 0.09;
+}
 .rail.compact {
   padding: 0 10px;
 }
@@ -120,14 +124,27 @@
   line-height: 1.5;
 }
 .menu-links {
+  display: flex;
+  flex-direction: column;
   margin-bottom: auto;
+  min-height: 0;
+}
+.nav-groups {
+  scroll-padding-block: 6px;
   min-height: 0;
   overflow: hidden auto;
   scrollbar-width: thin;
   overscroll-behavior: contain;
   padding-bottom: 5px;
 }
+/* 长菜单滚动时在独立搜索栏下渐隐非完整的首行。 */
+:is(.rail:not(.compact), .drawer) .menu-links[data-dense="true"] .nav-groups {
+  scroll-padding-block: 19px 6px;
+  mask-image: linear-gradient(transparent 3px, #000 18px);
+}
 .nav-filter {
+  flex: none;
+  margin-bottom: 4px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -138,7 +155,7 @@
   font-size: 13px;
   border-radius: 8px;
   box-shadow: 0 1px 3px #17325b06;
-  background: light-dark(#ffffffda, #172334);
+  background: light-dark(#fff, #172334);
 }
 .nav-filter:hover {
   border-color: light-dark(#91b6eb, #48729d);

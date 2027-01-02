@@ -223,6 +223,17 @@
     gap: 2px;
   }
 }
+/* 手机双标签时把固定主页收成图标，保留完整命中区和可访问名称。 */
+@media (max-width: 410px) {
+  .tab-cell[data-pinned]:has(+ .tab-cell) [role="tab"] span {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .tab-cell:has(.tab-close) [role="tab"] svg {
+    display: none;
+  }
+}
 @media (max-width: 380px) {
   .tab-cell [role="tab"] {
     padding-inline: 7px;
